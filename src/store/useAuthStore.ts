@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserProfile } from '../types';
 
@@ -100,110 +101,107 @@ interface AuthState {
 
 const AUTH_STORAGE_KEY = '@ekklesia_auth_user';
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  user: MOCK_ACCOUNTS.grace,
-  isAuthenticated: true,
-  isOnboarded: true,
-  isLoading: false,
-  pendingIdentifier: '+234 803 123 4567',
-
-  setOnboarded: (val: boolean) => set({ isOnboarded: val }),
-
-  loginWithPhone: async (phoneOrEmail: string) => {
-    set({ pendingIdentifier: phoneOrEmail });
-    return true;
-  },
-
-  verifyOtp: async (code: string) => {
-    const { pendingIdentifier } = get();
-    let matchedProfile = MOCK_ACCOUNTS.grace;
-
-    const lower = (pendingIdentifier || '').toLowerCase();
-    if (lower.includes('tunde') || lower.includes('pastor') || lower.includes('987')) {
-      matchedProfile = MOCK_ACCOUNTS.pastor;
-    } else if (lower.includes('visitor') || lower.includes('guest') || lower.includes('222')) {
-      matchedProfile = MOCK_ACCOUNTS.visitor;
-    } else if (pendingIdentifier && !lower.includes('grace') && !lower.includes('803')) {
-      // Custom user
-      matchedProfile = {
-        ...MOCK_ACCOUNTS.grace,
-        id: `usr-${Date.now()}`,
-        fullName: pendingIdentifier.includes('@') ? pendingIdentifier.split('@')[0] : 'Church Member',
-        email: pendingIdentifier.includes('@') ? pendingIdentifier : 'member@ekklesia.ng',
-        phone: pendingIdentifier.includes('@') ? '+234 800 000 0000' : pendingIdentifier,
-        memberCode: `EKK-${Math.floor(10000 + Math.random() * 90000)}`,
-      };
-    }
-
-    set({ user: matchedProfile, isAuthenticated: true });
-    AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(matchedProfile)).catch(() => {});
-    return true;
-  },
-
-  quickLoginAs: (key: 'grace' | 'pastor' | 'visitor') => {
-    const selected = MOCK_ACCOUNTS[key] || MOCK_ACCOUNTS.grace;
-    set({ user: selected, isAuthenticated: true, isOnboarded: true });
-    AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(selected)).catch(() => {});
-  },
-
-  registerMember: async (profile: Partial<UserProfile>) => {
-    const updatedUser: UserProfile = {
-      ...MOCK_ACCOUNTS.grace,
-      ...profile,
-      id: `usr-${Date.now()}`,
-      memberCode: `EKK-${Math.floor(10000 + Math.random() * 90000)}`,
-      isRegistered: true,
-      isVisitor: false,
-    };
-    set({ user: updatedUser, isAuthenticated: true, isOnboarded: true });
-    AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(updatedUser)).catch(() => {});
-  },
-
-  visitorConnect: async (data) => {
-    const visitorUser: UserProfile = {
-      ...MOCK_ACCOUNTS.visitor,
-      id: `usr-vis-${Date.now()}`,
-      fullName: data.name,
-      phone: data.phone,
-      memberCode: `VIS-${Math.floor(10000 + Math.random() * 90000)}`,
-      isVisitor: true,
-      isRegistered: false,
-    };
-    set({ user: visitorUser, isAuthenticated: true, isOnboarded: true });
-    AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(visitorUser)).catch(() => {});
-  },
-
-  updateProfile: (updates: Partial<UserProfile>) => {
-    set((state) => {
-      const nextUser = { ...state.user, ...updates };
-      AsyncStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(nextUser)).catch(() => {});
-      return { user: nextUser };
-    });
-  },
-
-  toggleBiometrics: () => {
-    set((state) => ({
-      user: { ...state.user, biometricsEnabled: !state.user.biometricsEnabled },
-    }));
-  },
-
-  togglePin: () => {
-    set((state) => ({
-      user: { ...state.user, pinEnabled: !state.user.pinEnabled },
-    }));
-  },
-
-  logout: () => {
-    set({ isAuthenticated: false });
-    AsyncStorage.removeItem(AUTH_STORAGE_KEY).catch(() => {});
-  },
-
-  deleteAccount: () => {
-    set({
+export const useAuthStore = create<AuthState>()(
+  persist(
+    (set, get) => ({
       user: MOCK_ACCOUNTS.grace,
-      isAuthenticated: false,
-      isOnboarded: false,
-    });
-    AsyncStorage.removeItem(AUTH_STORAGE_KEY).catch(() => {});
-  },
-}));
+      isAuthenticated: true,
+      isOnboarded: true,
+      isLoading: false,
+      pendingIdentifier: '+234 803 123 4567',
+
+      setOnboarded: (val: boolean) => set({ isOnboarded: val }),
+
+      loginWithPhone: async (phoneOrEmail: string) => {
+        set({ pendingIdentifier: phoneOrEmail });
+        return true;
+      },
+
+      verifyOtp: async (code: string) => {
+        const { pendingIdentifier } = get();
+        let matchedProfile = MOCK_ACCOUNTS.grace;
+
+        const lower = (pendingIdentifier || '').toLowerCase();
+        if (lower.includes('tunde') || lower.includes('pastor') || lower.includes('987')) {
+          matchedProfile = MOCK_ACCOUNTS.pastor;
+        } else if (lower.includes('visitor') || lower.includes('guest') || lower.includes('222')) {
+          matchedProfile = MOCK_ACCOUNTS.visitor;
+        } else if (pendingIdentifier && !lower.includes('grace') && !lower.includes('803')) {
+          matchedProfile = {
+            ...MOCK_ACCOUNTS.grace,
+            id: `usr-${Date.now()}`,
+            fullName: pendingIdentifier.includes('@') ? pendingIdentifier.split('@')[0] : 'Church Member',
+            email: pendingIdentifier.includes('@') ? pendingIdentifier : 'member@ekklesia.ng',
+            phone: pendingIdentifier.includes('@') ? '+234 800 000 0000' : pendingIdentifier,
+            memberCode: `EKK-${Math.floor(10000 + Math.random() * 90000)}`,
+          };
+        }
+
+        set({ user: matchedProfile, isAuthenticated: true });
+        return true;
+      },
+
+      quickLoginAs: (key: 'grace' | 'pastor' | 'visitor') => {
+        const selected = MOCK_ACCOUNTS[key] || MOCK_ACCOUNTS.grace;
+        set({ user: selected, isAuthenticated: true, isOnboarded: true });
+      },
+
+      registerMember: async (profile: Partial<UserProfile>) => {
+        const updatedUser: UserProfile = {
+          ...MOCK_ACCOUNTS.grace,
+          ...profile,
+          id: `usr-${Date.now()}`,
+          memberCode: `EKK-${Math.floor(10000 + Math.random() * 90000)}`,
+          isRegistered: true,
+          isVisitor: false,
+        };
+        set({ user: updatedUser, isAuthenticated: true, isOnboarded: true });
+      },
+
+      visitorConnect: async (data) => {
+        const visitorUser: UserProfile = {
+          ...MOCK_ACCOUNTS.visitor,
+          id: `usr-vis-${Date.now()}`,
+          fullName: data.name,
+          phone: data.phone,
+          memberCode: `VIS-${Math.floor(10000 + Math.random() * 90000)}`,
+          isVisitor: true,
+          isRegistered: false,
+        };
+        set({ user: visitorUser, isAuthenticated: true, isOnboarded: true });
+      },
+
+      updateProfile: (updates: Partial<UserProfile>) => {
+        set((state) => ({ user: { ...state.user, ...updates } }));
+      },
+
+      toggleBiometrics: () => {
+        set((state) => ({
+          user: { ...state.user, biometricsEnabled: !state.user.biometricsEnabled },
+        }));
+      },
+
+      togglePin: () => {
+        set((state) => ({
+          user: { ...state.user, pinEnabled: !state.user.pinEnabled },
+        }));
+      },
+
+      logout: () => {
+        set({ isAuthenticated: false });
+      },
+
+      deleteAccount: () => {
+        set({
+          user: MOCK_ACCOUNTS.grace,
+          isAuthenticated: false,
+          isOnboarded: false,
+        });
+      },
+    }),
+    {
+      name: AUTH_STORAGE_KEY,
+      storage: createJSONStorage(() => AsyncStorage),
+    }
+  )
+);
