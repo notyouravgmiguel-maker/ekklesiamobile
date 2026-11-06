@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Switch,
   Alert,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -21,6 +22,8 @@ import { useAppTheme } from '../../theme/ThemeContext';
 import { useAuthStore } from '../../store/useAuthStore';
 import { BrandFooter } from '../../components/common/BrandFooter';
 
+const PRIVACY_PREFS_KEY = '@ekklesia_privacy_preferences';
+
 export default function PrivacyScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
@@ -29,6 +32,28 @@ export default function PrivacyScreen() {
   const [dirVisible, setDirVisible] = useState(true);
   const [msgConsent, setMsgConsent] = useState(true);
   const [downloadToast, setDownloadToast] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(PRIVACY_PREFS_KEY).then((data) => {
+      if (data) {
+        try {
+          const parsed = JSON.parse(data);
+          if (typeof parsed.dirVisible === 'boolean') setDirVisible(parsed.dirVisible);
+          if (typeof parsed.msgConsent === 'boolean') setMsgConsent(parsed.msgConsent);
+        } catch {}
+      }
+    }).catch(() => {});
+  }, []);
+
+  const handleToggleDir = (val: boolean) => {
+    setDirVisible(val);
+    AsyncStorage.setItem(PRIVACY_PREFS_KEY, JSON.stringify({ dirVisible: val, msgConsent })).catch(() => {});
+  };
+
+  const handleToggleMsgConsent = (val: boolean) => {
+    setMsgConsent(val);
+    AsyncStorage.setItem(PRIVACY_PREFS_KEY, JSON.stringify({ dirVisible, msgConsent: val })).catch(() => {});
+  };
 
   const handleDownloadData = () => {
     setDownloadToast(true);
@@ -90,7 +115,7 @@ export default function PrivacyScreen() {
             </View>
             <Switch
               value={dirVisible}
-              onValueChange={setDirVisible}
+              onValueChange={handleToggleDir}
               trackColor={{ false: colors.cardSecondary, true: colors.burgundy }}
               thumbColor="#FFFFFF"
             />
@@ -105,7 +130,7 @@ export default function PrivacyScreen() {
             </View>
             <Switch
               value={msgConsent}
-              onValueChange={setMsgConsent}
+              onValueChange={handleToggleMsgConsent}
               trackColor={{ false: colors.cardSecondary, true: colors.burgundy }}
               thumbColor="#FFFFFF"
             />

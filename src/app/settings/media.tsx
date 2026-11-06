@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   Switch,
   Alert,
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -21,6 +22,8 @@ import {
 import { useAppTheme } from '../../theme/ThemeContext';
 import { BrandFooter } from '../../components/common/BrandFooter';
 
+const MEDIA_PREFS_KEY = '@ekklesia_media_preferences';
+
 export default function MediaSettingsScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
@@ -28,6 +31,28 @@ export default function MediaSettingsScreen() {
   const [wifiOnly, setWifiOnly] = useState(true);
   const [autoDelete, setAutoDelete] = useState(false);
   const [clearedToast, setClearedToast] = useState(false);
+
+  useEffect(() => {
+    AsyncStorage.getItem(MEDIA_PREFS_KEY).then((data) => {
+      if (data) {
+        try {
+          const parsed = JSON.parse(data);
+          if (typeof parsed.wifiOnly === 'boolean') setWifiOnly(parsed.wifiOnly);
+          if (typeof parsed.autoDelete === 'boolean') setAutoDelete(parsed.autoDelete);
+        } catch {}
+      }
+    }).catch(() => {});
+  }, []);
+
+  const handleToggleWifiOnly = (val: boolean) => {
+    setWifiOnly(val);
+    AsyncStorage.setItem(MEDIA_PREFS_KEY, JSON.stringify({ wifiOnly: val, autoDelete })).catch(() => {});
+  };
+
+  const handleToggleAutoDelete = (val: boolean) => {
+    setAutoDelete(val);
+    AsyncStorage.setItem(MEDIA_PREFS_KEY, JSON.stringify({ wifiOnly, autoDelete: val })).catch(() => {});
+  };
 
   const handleClear = () => {
     setClearedToast(true);
@@ -86,7 +111,7 @@ export default function MediaSettingsScreen() {
             </View>
             <Switch
               value={wifiOnly}
-              onValueChange={setWifiOnly}
+              onValueChange={handleToggleWifiOnly}
               trackColor={{ false: colors.cardSecondary, true: colors.burgundy }}
               thumbColor="#FFFFFF"
             />
@@ -101,7 +126,7 @@ export default function MediaSettingsScreen() {
             </View>
             <Switch
               value={autoDelete}
-              onValueChange={setAutoDelete}
+              onValueChange={handleToggleAutoDelete}
               trackColor={{ false: colors.cardSecondary, true: colors.burgundy }}
               thumbColor="#FFFFFF"
             />

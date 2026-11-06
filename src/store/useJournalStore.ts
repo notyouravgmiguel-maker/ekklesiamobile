@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type JournalCategory = 'sermon' | 'devotional' | 'prayer' | 'gratitude';
@@ -167,93 +168,99 @@ Lord Jesus, guard my thoughts and fill my heart with Your unshakeable shalom tod
   },
 ];
 
-export const useJournalStore = create<JournalState>((set, get) => ({
-  entries: INITIAL_ENTRIES,
-  selectedCategory: 'all',
-  searchQuery: '',
-  isSyncing: false,
-
-  loadEntries: async () => {
-    try {
-      const stored = await AsyncStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        set({ entries: JSON.parse(stored) });
-      }
-    } catch (e) {
-      console.warn('Failed to load journal entries', e);
-    }
-  },
-
-  saveEntry: async (entryInput) => {
-    const { entries } = get();
-    const now = new Date();
-    const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    let updatedEntries: JournalEntry[];
-    let savedEntry: JournalEntry;
-
-    if (entryInput.id) {
-      savedEntry = {
-        ...(entries.find((e) => e.id === entryInput.id) as JournalEntry),
-        ...entryInput,
-        updatedAt: timeStr,
-        isSynced: true,
-      };
-      updatedEntries = entries.map((e) => (e.id === entryInput.id ? savedEntry : e));
-    } else {
-      savedEntry = {
-        ...entryInput,
-        id: `entry-${Date.now()}`,
-        createdAt: dateStr,
-        updatedAt: timeStr,
-        isSynced: true,
-      };
-      updatedEntries = [savedEntry, ...entries];
-    }
-
-    set({ entries: updatedEntries });
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updatedEntries));
-    return savedEntry;
-  },
-
-  toggleAnsweredPrayer: async (id: string) => {
-    const { entries } = get();
-    const nowStr = new Date().toLocaleDateString([], { month: 'short', day: 'numeric' });
-    const updated = entries.map((e) => {
-      if (e.id === id) {
-        const nextAnswered = !e.isAnsweredPrayer;
-        return {
-          ...e,
-          isAnsweredPrayer: nextAnswered,
-          prayerAnsweredDate: nextAnswered ? `Answered on ${nowStr}` : undefined,
-          tags: nextAnswered
-            ? Array.from(new Set([...e.tags, '#AnsweredPrayer', '#Testimony']))
-            : e.tags.filter((t) => t !== '#AnsweredPrayer' && t !== '#Testimony'),
-        };
-      }
-      return e;
-    });
-
-    set({ entries: updated });
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  },
-
-  deleteEntry: async (id: string) => {
-    const updated = get().entries.filter((e) => e.id !== id);
-    set({ entries: updated });
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  },
-
-  setSelectedCategory: (cat) => set({ selectedCategory: cat }),
-  setSearchQuery: (query) => set({ searchQuery: query }),
-
-  syncWithCloud: async () => {
-    set({ isSyncing: true });
-    await new Promise((res) => setTimeout(res, 900));
-    set((state) => ({
+export const useJournalStore = create<JournalState>()(
+  persist(
+    (set, get) => ({
+      entries: INITIAL_ENTRIES,
+      selectedCategory: 'all',
+      searchQuery: '',
       isSyncing: false,
-      entries: state.entries.map((e) => ({ ...e, isSynced: true })),
-    }));
-  },
-}));
+
+      loadEntries: async () => {
+        try {
+          const stored = await AsyncStorage.getItem(STORAGE_KEY);
+          if (stored) {
+            set({ entries: JSON.parse(stored) });
+          }
+        } catch (e) {
+          console.warn('Failed to load journal entries', e);
+        }
+      },
+
+      saveEntry: async (entryInput) => {
+        const { entries } = get();
+        const now = new Date();
+        const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+        const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        let updatedEntries: JournalEntry[];
+        let savedEntry: JournalEntry;
+
+        if (entryInput.id) {
+          savedEntry = {
+            ...(entries.find((e) => e.id === entryInput.id) as JournalEntry),
+            ...entryInput,
+            updatedAt: timeStr,
+            isSynced: true,
+          };
+          updatedEntries = entries.map((e) => (e.id === entryInput.id ? savedEntry : e));
+        } else {
+          savedEntry = {
+            ...entryInput,
+            id: `entry-${Date.now()}`,
+            createdAt: dateStr,
+            updatedAt: timeStr,
+            isSynced: true,
+          };
+          updatedEntries = [savedEntry, ...entries];
+        }
+
+        set({ entries: updatedEntries });
+        return savedEntry;
+      },
+
+      toggleAnsweredPrayer: async (id: string) => {
+        const { entries } = get();
+        const nowStr = new Date().toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const updated = entries.map((e) => {
+          if (e.id === id) {
+            const nextAnswered = !e.isAnsweredPrayer;
+            return {
+              ...e,
+              isAnsweredPrayer: nextAnswered,
+              prayerAnsweredDate: nextAnswered ? `Answered on ${nowStr}` : undefined,
+              tags: nextAnswered
+                ? Array.from(new Set([...e.tags, '#AnsweredPrayer', '#Testimony']))
+                : e.tags.filter((t) => t !== '#AnsweredPrayer' && t !== '#Testimony'),
+            };
+          }
+          return e;
+        });
+
+        set({ entries: updated });
+      },
+
+      deleteEntry: async (id: string) => {
+        const updated = get().entries.filter((e) => e.id !== id);
+        set({ entries: updated });
+      },
+
+      setSelectedCategory: (cat) => set({ selectedCategory: cat }),
+      setSearchQuery: (query) => set({ searchQuery: query }),
+
+      syncWithCloud: async () => {
+        set({ isSyncing: true });
+        await new Promise((res) => setTimeout(res, 900));
+        set((state) => ({
+          isSyncing: false,
+          entries: state.entries.map((e) => ({ ...e, isSynced: true })),
+        }));
+      },
+    }),
+    {
+      name: STORAGE_KEY,
+      storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({ entries: state.entries } as any),
+    }
+  )
+);
