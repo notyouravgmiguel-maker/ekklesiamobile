@@ -1,0 +1,106 @@
+import { Sermon } from '../types';
+
+export const mockSermons: Sermon[] = [
+  {
+    id: 'sermon-1',
+    title: 'Walking in Purpose',
+    preacher: 'Pastor Tunde Adeyemi',
+    date: 'Sunday, 8 Nov 2026',
+    durationMinutes: 45,
+    series: 'Divine Alignment',
+    scripture: 'Romans 8:28-30',
+    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+    audioAsset: require('../../assets/audio/your-ways-better.mp3'),
+    thumbnailUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop&q=80',
+    summary: 'Discovering the undeniable call of God upon your everyday decisions and aligning with His eternal will.',
+    outline: [
+      '1. Divine origin of your assignment (Jeremiah 1:5)',
+      '2. Sensitivity to the Holy Spirit in seasons of waiting',
+      '3. Courage to release the familiar for the divine',
+      '4. Practical steps for daily alignment'
+    ],
+    isFeatured: true,
+    isDownloaded: true,
+    isFavorite: true,
+  },
+  {
+    id: 'sermon-2',
+    title: 'The Power of Surrender',
+    preacher: 'Pastor Bukola Adeyemi',
+    date: 'Sunday, 1 Nov 2026',
+    durationMinutes: 38,
+    series: 'Divine Alignment',
+    scripture: 'Proverbs 3:5-8',
+    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1499209974431-9dddcece7f88?w=800&auto=format&fit=crop&q=80',
+    summary: 'Yielding our ambitions to receive the greater fullness of Christ and resting in sovereign provision.',
+    outline: [
+      '1. The myth of self-sufficiency',
+      '2. The altar of genuine surrender',
+      '3. Peace that surpasses all human reasoning'
+    ],
+    isFeatured: false,
+    isDownloaded: false,
+    isFavorite: true,
+  },
+  {
+    id: 'sermon-3',
+    title: 'Grace Unbounded',
+    preacher: 'Pastor Tunde Adeyemi',
+    date: 'Sunday, 25 Oct 2026',
+    durationMinutes: 52,
+    series: 'Unshakable',
+    scripture: '2 Corinthians 12:9-10',
+    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?w=800&auto=format&fit=crop&q=80',
+    summary: 'How God takes our seasons of weakness and turns them into demonstrations of His surpassing glory.',
+    outline: [
+      '1. Sufficiency in the midst of trials',
+      '2. Boasting in God-given grace',
+      '3. When I am weak, then I am strong'
+    ],
+    isFeatured: false,
+    isDownloaded: false,
+    isFavorite: false,
+  },
+  {
+    id: 'sermon-4',
+    title: 'Walking on Water',
+    preacher: 'Pastor Emmanuel Ojo',
+    date: 'Sunday, 18 Oct 2026',
+    durationMinutes: 41,
+    series: 'Faith Over Fear',
+    scripture: 'Matthew 14:22-33',
+    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=800&auto=format&fit=crop&q=80',
+    summary: 'Stepping out of the boat of comfort into supernatural territories at the voice of the Master.',
+    outline: [
+      '1. Discerning the call from the storm',
+      '2. Keeping your gaze firmly fixed on Jesus',
+      '3. The immediate hand that rescues when faith wavers'
+    ],
+    isFeatured: false,
+    isDownloaded: true,
+    isFavorite: true,
+  },
+  {
+    id: 'sermon-5',
+    title: 'Covenant of Abundance',
+    preacher: 'Pastor Tunde Adeyemi',
+    date: 'Sunday, 11 Oct 2026',
+    durationMinutes: 48,
+    series: 'Covenant Life',
+    scripture: 'Deuteronomy 8:17-18',
+    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop&q=80',
+    summary: 'Recognizing that all capacity to create wealth and impact is a gift grounded in His holy covenant.',
+    outline: [
+      '1. Remembering the Source of every good gift',
+      '2. The posture of a faithful steward',
+      '3. Channels of blessing to the nations'
+    ],
+    isFeatured: false,
+    isDownloaded: false,
+    isFavorite: false,
+  }
+];

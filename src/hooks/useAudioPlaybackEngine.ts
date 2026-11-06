@@ -1,0 +1,121 @@
+import { useEffect, useRef } from 'react';
+import { createAudioPlayer } from 'expo-audio';
+import { useAudioPlayerStore } from '../store/useAudioPlayerStore';
+
+export function useAudioPlaybackEngine() {
+  const currentSermon = useAudioPlayerStore((s) => s.currentSermon);
+  const isPlaying = useAudioPlayerStore((s) => s.isPlaying);
+  const speed = useAudioPlayerStore((s) => s.speed);
+  const volume = useAudioPlayerStore((s) => s.volume);
+  const isMuted = useAudioPlayerStore((s) => s.isMuted);
+  const positionSec = useAudioPlayerStore((s) => s.positionSec);
+  const downloadedMap = useAudioPlayerStore((s) => s.downloadedMap);
+  const updatePosition = useAudioPlayerStore((s) => s.updatePosition);
+  const initPersistedData = useAudioPlayerStore((s) => s.initPersistedData);
+
+  const playerRef = useRef<any>(null);
+  const lastReportedSecRef = useRef(0);
+
+  // Initialize saved offline downloads & favorites on mount
+  useEffect(() => {
+    initPersistedData();
+  }, [initPersistedData]);
+
+  const sourceUri =
+    downloadedMap[currentSermon.id]?.localUri ||
+    currentSermon.audioAsset ||
+    currentSermon.audioUrl;
+
+  // Create / recreate the real audio player when the sermon or source changes
+  useEffect(() => {
+    let player: any = null;
+    try {
+      player = createAudioPlayer(sourceUri as any, {
+        updateInterval: 500,
+      });
+    } catch (err) {
+      console.warn('Audio player initialization notice:', err);
+      return;
+    }
+
+    playerRef.current = player;
+    lastReportedSecRef.current = 0;
+
+    // Resume from stored position (e.g. sermon progress)
+    const resumeAt = Math.max(0, Math.round(positionSec));
+    if (resumeAt > 0) {
+      player.seekTo(resumeAt).catch(() => {});
+    }
+
+    const subscription = player.addListener('playbackStatusUpdate', (status: any) => {
+      if (!status || typeof status.currentTime !== 'number') return;
+      lastReportedSecRef.current = status.currentTime;
+      updatePosition(
+        status.currentTime,
+        status.duration && status.duration > 0 ? status.duration : undefined
+      );
+
+      if (status.didJustFinish) {
+        const state = useAudioPlayerStore.getState();
+        if (state.isRepeat) {
+          player.seekTo(0).then(() => player.play()).catch(() => {});
+        } else {
+          state.nextTrack();
+        }
+      }
+    });
+
+    return () => {
+      subscription?.remove?.();
+      try {
+        player.pause();
+        player.release();
+      } catch {}
+      if (playerRef.current === player) playerRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentSermon.id, sourceUri]);
+
+  // Play / pause follows store state
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    try {
+      if (isPlaying) {
+        player.play();
+      } else {
+        player.pause();
+      }
+    } catch (err) {
+      console.warn('Audio play/pause notice:', err);
+    }
+  }, [isPlaying, currentSermon.id]);
+
+  // Speed / volume / mute follow store state
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    try {
+      player.setPlaybackRate?.(speed);
+      player.volume = isMuted ? 0 : Math.min(1, Math.max(0, volume / 100));
+    } catch {}
+  }, [speed, volume, isMuted, currentSermon.id]);
+
+  // User-initiated seeks update positionSec; push them into the real player.
+  // Status updates keep lastReportedSecRef in sync, so only genuine jumps seek.
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+    if (Math.abs(positionSec - lastReportedSecRef.current) > 2.5) {
+      player.seekTo(Math.max(0, Math.round(positionSec))).catch(() => {});
+    }
+  }, [positionSec]);
+
+  // Sleep timer ticker (position now comes from real playback status)
+  useEffect(() => {
+    const interval = setInterval(() => {
+      useAudioPlayerStore.getState().tickPlayback();
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+}

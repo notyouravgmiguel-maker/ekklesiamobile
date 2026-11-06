@@ -1,0 +1,181 @@
+import { CellGroup, ServingDuty, FamilyMember, AppNotification, PrayerRequest } from '../types';
+
+export const mockCellGroups: CellGroup[] = [
+  {
+    id: 'cell-1',
+    name: 'Victoria Island Fellowship',
+    leaderName: 'Bro. Babatunde & Sis. Folake Adeleke',
+    phone: '+234 802 334 5566',
+    meetingTime: 'Tuesdays at 6:30 PM',
+    address: '18 Karimu Kotun St, Victoria Island, Lagos',
+    neighborhood: 'Victoria Island',
+    memberCount: 24,
+  },
+  {
+    id: 'cell-2',
+    name: 'Lekki Phase 1 Grace Cell',
+    leaderName: 'Deacon Seyi & Sis. Toyin Alabi',
+    phone: '+234 803 771 9922',
+    meetingTime: 'Tuesdays at 7:00 PM',
+    address: 'Plot 12 Admiralty Way, Lekki Phase 1, Lagos',
+    neighborhood: 'Lekki Phase 1',
+    memberCount: 32,
+  },
+  {
+    id: 'cell-3',
+    name: 'Ikeja GRA Life Fellowship',
+    leaderName: 'Elder & Mrs. Michael Obi',
+    phone: '+234 805 119 4433',
+    meetingTime: 'Wednesdays at 7:00 PM',
+    address: '24 Isaac John Street, GRA Ikeja, Lagos',
+    neighborhood: 'Ikeja',
+    memberCount: 19,
+  },
+  {
+    id: 'cell-4',
+    name: 'Surulere Faith Community',
+    leaderName: 'Pastor & Mrs. Kolawole Johnson',
+    phone: '+234 809 882 1100',
+    meetingTime: 'Tuesdays at 6:30 PM',
+    address: '45 Bode Thomas St, Surulere, Lagos',
+    neighborhood: 'Surulere',
+    memberCount: 28,
+  },
+];
+
+export const mockServingDuties: ServingDuty[] = [
+  {
+    id: 'duty-1',
+    department: 'Hospitality & Protocol',
+    role: 'Welcome Team Lead - VIP Foyer',
+    dateStr: 'Sunday, 15 November 2026',
+    timeStr: '8:15 AM - 11:30 AM',
+    service: 'Sunday 1st Celebration',
+    status: 'Confirmed',
+  },
+  {
+    id: 'duty-2',
+    department: 'Hospitality & Protocol',
+    role: 'Welcome Team Member',
+    dateStr: 'Sunday, 22 November 2026',
+    timeStr: '8:15 AM - 11:30 AM',
+    service: 'Sunday 1st Celebration',
+    status: 'Pending',
+  },
+  {
+    id: 'duty-3',
+    department: 'Media & Communications',
+    role: 'Sermon Slide Operator',
+    dateStr: 'Wednesday, 25 November 2026',
+    timeStr: '6:00 PM - 8:00 PM',
+    service: 'Midweek Communion',
+    status: 'Confirmed',
+  },
+];
+
+export const mockFamilyMembers: FamilyMember[] = [
+  {
+    id: 'fam-1',
+    fullName: 'Femi Adeyemi',
+    relationship: 'Spouse',
+    ageGroup: 'Adult',
+    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400&auto=format&fit=crop&q=80',
+  },
+  {
+    id: 'fam-2',
+    fullName: 'David Adeyemi',
+    relationship: 'Child',
+    ageGroup: 'Child',
+    avatarUrl: 'https://images.unsplash.com/photo-1543332164-6e82f355badc?w=400&auto=format&fit=crop&q=80',
+    checkInSecurityCode: 'CH-7729',
+  },
+  {
+    id: 'fam-3',
+    fullName: 'Joy Adeyemi',
+    relationship: 'Child',
+    ageGroup: 'Child',
+    avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=400&auto=format&fit=crop&q=80',
+    checkInSecurityCode: 'CH-7730',
+  },
+];
+
+export const mockNotifications: AppNotification[] = [
+  {
+    id: 'notif-1',
+    title: 'Sunday Service Starts in 1 Hour',
+    message: 'Welcome to church! Tap your check-in card when you arrive at the auditorium.',
+    timestamp: '08:00 AM',
+    group: 'Today',
+    type: 'event',
+    isRead: false,
+  },
+  {
+    id: 'notif-2',
+    title: 'New Sermon Available',
+    message: '"Walking in Purpose" by Pastor Tunde Adeyemi is now ready to stream and download.',
+    timestamp: '06:30 AM',
+    group: 'Today',
+    type: 'sermon',
+    isRead: false,
+  },
+  {
+    id: 'notif-3',
+    title: 'Giving Receipt Issued',
+    message: 'Your tithe contribution of ₦50,000 has been verified. Ref: EKK-TX-892410.',
+    timestamp: 'Yesterday, 10:15 AM',
+    group: 'Yesterday',
+    type: 'giving',
+    isRead: true,
+  },
+  {
+    id: 'notif-4',
+    title: 'Serving Reminder',
+    message: 'You are scheduled on Hospitality & Protocol for this coming Sunday, 15 Nov.',
+    timestamp: 'Yesterday, 04:00 PM',
+    group: 'Yesterday',
+    type: 'duty',
+    isRead: true,
+  },
+  {
+    id: 'notif-5',
+    title: 'Couples Fellowship Registration',
+    message: 'RSVP is now open for this Friday\'s dinner fellowship at the Adeyemi residence.',
+    timestamp: '4 Nov 2026',
+    group: 'Earlier',
+    type: 'announcement',
+    isRead: true,
+  },
+  {
+    id: 'notif-6',
+    title: 'Prayer Partner Notification',
+    message: 'Pastor Tunde and the prayer team have interceded over your personal prayer request.',
+    timestamp: '2 Nov 2026',
+    group: 'Earlier',
+    type: 'prayer',
+    isRead: true,
+  },
+];
+
+export const mockPrayers: PrayerRequest[] = [
+  {
+    id: 'prayer-1',
+    title: 'Divine direction on company expansion in Abuja',
+    details: 'Praying for wisdom and supernatural favor as our engineering firm bids for the central infrastructure contract.',
+    dateSubmitted: '5 Nov 2026',
+    isAnonymous: false,
+    isConfidential: true,
+    prayedCount: 8,
+    hasPastorPrayed: true,
+  },
+  {
+    id: 'prayer-2',
+    title: 'Speedy recovery for Mama in Ibadan',
+    details: 'Standing on Isaiah 53:5 for complete healing and restoration of strength after her routine knee surgery.',
+    dateSubmitted: '28 Oct 2026',
+    isAnonymous: false,
+    isConfidential: false,
+    prayedCount: 19,
+    hasPastorPrayed: true,
+  },
+];
+
