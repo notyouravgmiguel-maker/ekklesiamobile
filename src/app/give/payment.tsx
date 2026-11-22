@@ -22,6 +22,7 @@ import {
 import { useAppTheme } from '../../theme/ThemeContext';
 import { useGivingStore } from '../../store/useGivingStore';
 import { useAuthStore } from '../../store/useAuthStore';
+import { submitGiving } from '../../services/endpoints';
 import { BrandFooter } from '../../components/common/BrandFooter';
 
 type Provider = 'Paystack' | 'Flutterwave' | 'Bank Transfer';
@@ -47,6 +48,19 @@ export default function PaymentScreen() {
       return;
     }
 
+    try {
+      // Record transaction into live MySQL dashboard (member_giving & offerings)
+      await submitGiving({
+        amount,
+        category: selectedFund,
+        paymentMethod: provider,
+        donorName: (user as any)?.name || (user as any)?.fullName || 'Faithful Giver',
+        memberId: (user as any)?.id ? parseInt(String((user as any).id), 10) : 1,
+      });
+    } catch (e) {
+      console.warn('Dashboard giving sync note:', e);
+    }
+
     const tx = await processDemoPayment({
       fund: selectedFund,
       amount,
@@ -55,10 +69,10 @@ export default function PaymentScreen() {
         provider === 'Bank Transfer'
           ? 'Bank Transfer (Access Bank)'
           : `Debit Card (••• ${cardNumber.slice(-4)})`,
-      donorName: user.fullName,
+      donorName: (user as any)?.name || (user as any)?.fullName || 'Faithful Giver',
     });
 
-    router.replace(`/give/receipt/${tx.id}`);
+    router.replace(`/give/receipt/${tx.id}` as any);
   };
 
   return (

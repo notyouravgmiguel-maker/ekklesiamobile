@@ -43,7 +43,7 @@ import {
 import { useAudioPlayerStore } from '../../store/useAudioPlayerStore';
 import { useJournalStore } from '../../store/useJournalStore';
 import { useAppTheme } from '../../theme/ThemeContext';
-import { mockSermons } from '../../mock/sermons';
+import { useLiveSermonsStore } from '../../store/liveStores';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 
@@ -91,7 +91,8 @@ export default function SermonPlayerScreen() {
   // Keep sermon in sync with currentSermon, initializing from route param if needed
   useEffect(() => {
     if (id && currentSermon.id !== id) {
-      const match = mockSermons.find((s) => s.id === id);
+      const liveSermons = useLiveSermonsStore.getState().sermons;
+      const match = liveSermons.find((s) => s.id === id);
       if (match) {
         playSermon(match);
       }
@@ -225,6 +226,10 @@ export default function SermonPlayerScreen() {
   const handlePlayPause = () => {
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    }
+    if (!sermon.audioUrl || sermon.audioUrl === '' || sermon.audioUrl.includes('example.com')) {
+      showToast('Audio recording not yet uploaded for this sermon.');
+      return;
     }
     togglePlayPause();
   };

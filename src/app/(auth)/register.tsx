@@ -31,6 +31,8 @@ export default function RegisterScreen() {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState<'Female' | 'Male' | 'Other'>('Female');
   const [address, setAddress] = useState('');
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('1234');
   const [email, setEmail] = useState('');
   const [anniversary, setAnniversary] = useState('');
   const [ndpaConsent, setNdpaConsent] = useState(true);
@@ -51,12 +53,14 @@ export default function RegisterScreen() {
   const handleComplete = async () => {
     await registerMember({
       fullName: fullName.trim() || 'New Member',
+      phone: phone.trim() || '08031234567',
       dateOfBirth: dateOfBirth || '14 May 1995',
       gender,
       address: address || 'Lagos, Nigeria',
       email: email || 'member@ekklesia.ng',
       weddingAnniversary: anniversary,
       avatarUrl: avatarUri,
+      appPin: pin.trim() || '1234',
     });
     router.replace('/(tabs)');
   };
@@ -168,6 +172,34 @@ export default function RegisterScreen() {
               <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
                 Helps us connect you with your local cell fellowship.
               </Text>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Phone Number *</Text>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.card, borderColor: colors.borderSubdued, color: colors.textPrimary }]}
+                  placeholder="e.g. 0803 123 4567"
+                  placeholderTextColor={colors.textTertiary}
+                  keyboardType="phone-pad"
+                  value={phone}
+                  onChangeText={setPhone}
+                />
+              </View>
+
+              <View style={styles.fieldGroup}>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>Create 4-Digit Security PIN *</Text>
+                <TextInput
+                  style={[styles.input, { backgroundColor: colors.card, borderColor: colors.borderSubdued, color: colors.textPrimary, letterSpacing: 4, fontWeight: '700' }]}
+                  placeholder="1234"
+                  placeholderTextColor={colors.textTertiary}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  value={pin}
+                  onChangeText={setPin}
+                />
+                <Text style={{ fontSize: 11, color: colors.textTertiary, marginTop: 4 }}>
+                  Use this PIN to quickly sign in anytime on mobile or desktop.
+                </Text>
+              </View>
 
               <View style={styles.fieldGroup}>
                 <Text style={[styles.label, { color: colors.textSecondary }]}>Residential Address *</Text>

@@ -156,13 +156,14 @@ export default function JournalScreen() {
     await toggleAnsweredPrayer(entry.id);
   };
 
-  const filteredEntries = entries.filter((item) => {
+  const entryList = Array.isArray(entries) ? entries : [];
+  const filteredEntries = entryList.filter((item) => {
     const matchesCat = selectedCategory === 'all' || item.category === selectedCategory;
     const matchesSearch =
       !searchQuery.trim() ||
-      item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.content.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+      (item.title && item.title.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (item.content && item.content.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (Array.isArray(item.tags) && item.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())));
     return matchesCat && matchesSearch;
   });
 
@@ -190,28 +191,35 @@ export default function JournalScreen() {
       </View>
 
       {/* Quick Templates */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.templatesRow}>
-        {[
-          { id: 'sermon', label: 'Sermon', icon: BookOpen },
-          { id: 'prayer', label: 'Prayer', icon: HandHeart },
-          { id: 'devotional', label: 'Quiet Time', icon: Sun },
-          { id: 'gratitude', label: 'Thanks', icon: Flame },
-        ].map((t) => {
-          const Icon = t.icon;
-          return (
-            <TouchableOpacity
-              key={t.id}
-              style={[styles.templateCard, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}
-              onPress={() => openNewEntryWithTemplate(t.id as JournalCategory)}
-            >
-              <View style={[styles.templateIconBox, { backgroundColor: colors.goldLight }]}>
-                <Icon size={18} color={colors.goldDark} />
-              </View>
-              <Text style={[styles.templateCardText, { color: colors.textPrimary }]}>{t.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      <View style={styles.templatesWrapper}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.templatesScrollView}
+          contentContainerStyle={styles.templatesRow}
+        >
+          {[
+            { id: 'sermon', label: 'Sermon', icon: BookOpen },
+            { id: 'prayer', label: 'Prayer', icon: HandHeart },
+            { id: 'devotional', label: 'Quiet Time', icon: Sun },
+            { id: 'gratitude', label: 'Thanks', icon: Flame },
+          ].map((t) => {
+            const Icon = t.icon;
+            return (
+              <TouchableOpacity
+                key={t.id}
+                style={[styles.templateCard, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}
+                onPress={() => openNewEntryWithTemplate(t.id as JournalCategory)}
+              >
+                <View style={[styles.templateIconBox, { backgroundColor: colors.goldLight }]}>
+                  <Icon size={18} color={colors.goldDark} />
+                </View>
+                <Text style={[styles.templateCardText, { color: colors.textPrimary }]}>{t.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
 
       {/* Search Bar */}
       <View style={styles.searchBarWrap}>
@@ -546,30 +554,51 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  templatesWrapper: {
+    height: 64,
+    maxHeight: 64,
+    minHeight: 64,
+    flexShrink: 0,
+    flexGrow: 0,
+    marginBottom: 6,
+    overflow: 'hidden',
+  },
+  templatesScrollView: {
+    flexGrow: 0,
+    flexShrink: 0,
+    height: 64,
+    maxHeight: 64,
+  },
   templatesRow: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 6,
     gap: 10,
+    alignItems: 'center',
+    flexDirection: 'row',
+    height: 64,
   },
   templateCard: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
     borderRadius: 14,
     borderWidth: 1,
-    minWidth: 80,
+    height: 48,
+    maxHeight: 48,
+    gap: 8,
+    flexShrink: 0,
   },
   templateIconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
   },
   templateCardText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   searchBarWrap: {
     paddingHorizontal: 16,

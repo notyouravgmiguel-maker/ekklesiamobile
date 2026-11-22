@@ -15,6 +15,8 @@ import { Church, Phone, Mail, ArrowRight, UserPlus, Compass } from 'lucide-react
 import { useAppTheme } from '../../theme/ThemeContext';
 import { useAuthStore } from '../../store/useAuthStore';
 import { BrandFooter } from '../../components/common/BrandFooter';
+import { fetchChurchSettings } from '../../services/endpoints';
+import { Image } from 'react-native';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -22,26 +24,66 @@ export default function LoginScreen() {
   const { loginWithPhone, quickLoginAs } = useAuthStore();
 
   const [authMethod, setAuthMethod] = useState<'phone' | 'email'>('phone');
-  const [phone, setPhone] = useState('803 123 4567');
-  const [email, setEmail] = useState('grace.adeyemi@ekklesia.ng');
+  const [phone, setPhone] = useState('08138120430');
+  const [email, setEmail] = useState('jurinanoha0620@outlook.com');
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [churchName, setChurchName] = useState('Christ Chapel');
+  const [churchLogo, setChurchLogo] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    fetchChurchSettings()
+      .then((s) => {
+        if (s?.churchName) setChurchName(s.churchName);
+        if (s?.logoUrl) setChurchLogo(s.logoUrl);
+      })
+      .catch(() => {});
+  }, []);
 
   const handleQuickDemoLogin = (account: 'grace' | 'pastor' | 'visitor') => {
     quickLoginAs(account);
     router.replace('/(tabs)');
   };
 
+  const getNormalizedIdentifier = () => {
+    if (authMethod === 'email') return email.trim();
+    let p = phone.trim().replace(/\s+/g, '');
+    if (p.startsWith('+234')) {
+      p = '0' + p.slice(4);
+    } else if (p.startsWith('234')) {
+      p = '0' + p.slice(3);
+    } else if (!p.startsWith('0') && p.length === 10) {
+      p = '0' + p;
+    }
+    return p;
+  };
+
   const handleSendOtp = async () => {
+    const identifier = getNormalizedIdentifier();
+    if (!identifier) {
+      setErrorMessage('Please enter your phone number or email.');
+      return;
+    }
+
     setLoading(true);
-    await loginWithPhone(authMethod === 'phone' ? `+234 ${phone}` : email);
-    setLoading(false);
-    router.push({
-      pathname: '/(auth)/otp',
-      params: {
-        identifier: authMethod === 'phone' ? `+234 ${phone}` : email,
-        method: authMethod,
-      },
-    });
+    setErrorMessage('');
+
+    try {
+      const res = await loginWithPhone(identifier);
+      setLoading(false);
+      router.push({
+        pathname: '/(auth)/otp',
+        params: {
+          identifier,
+          method: authMethod,
+          message: res?.message || 'Verification code sent!',
+        },
+      });
+    } catch (err: any) {
+      setLoading(false);
+      const msg = err?.message || 'Failed to connect to church server. Please check your network.';
+      setErrorMessage(msg);
+    }
   };
 
   return (
@@ -56,10 +98,18 @@ export default function LoginScreen() {
         >
           {/* Logo Brand Header */}
           <View style={styles.header}>
-            <View style={[styles.iconCircle, { backgroundColor: colors.burgundyLight }]}>
-              <Church size={32} color={colors.burgundy} />
-            </View>
-            <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>Ekklesia</Text>
+            {churchLogo ? (
+              <Image
+                source={{ uri: churchLogo }}
+                style={{ width: 56, height: 56, borderRadius: 14, marginBottom: 12 }}
+                resizeMode="contain"
+              />
+            ) : (
+              <View style={[styles.iconCircle, { backgroundColor: colors.burgundyLight }]}>
+                <Church size={32} color={colors.burgundy} />
+              </View>
+            )}
+            <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>{churchName}</Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
               Welcome to the family. Sign in to your member account.
             </Text>
@@ -177,6 +227,12 @@ export default function LoginScreen() {
                   />
                 </View>
               )}
+
+              {errorMessage ? (
+                <View style={[styles.errorBox, { backgroundColor: colors.burgundyLight, borderColor: colors.burgundy }]}>
+                  <Text style={[styles.errorText, { color: colors.burgundy }]}>{errorMessage}</Text>
+                </View>
+              ) : null}
 
               <TouchableOpacity
                 style={[styles.submitButton, { backgroundColor: colors.burgundy }]}
@@ -390,6 +446,17 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     fontSize: 15,
+  },
+  errorBox: {
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  errorText: {
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   submitButton: {
     flexDirection: 'row',

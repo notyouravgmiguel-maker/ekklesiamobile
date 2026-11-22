@@ -20,11 +20,13 @@ export default function OtpScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
   const identifier = (params.identifier as string) || '+234 803 123 4567';
+  const initialMessage = (params.message as string) || '';
   const { colors } = useAppTheme();
-  const { verifyOtp, user } = useAuthStore();
+  const { verifyOtp, user, loginWithPhone } = useAuthStore();
 
   const [otpCode, setOtpCode] = useState('');
   const [countdown, setCountdown] = useState(55);
+  const [statusMessage, setStatusMessage] = useState(initialMessage);
   const [isVerifying, setIsVerifying] = useState(false);
   const [matchedMember, setMatchedMember] = useState<{
     displayName: string;
@@ -41,28 +43,43 @@ export default function OtpScreen() {
   }, []);
 
   const handleVerify = async (codeToVerify = otpCode) => {
-    if (codeToVerify.length !== 6) {
-      setErrorMessage('Please enter all 6 digits of the verification code.');
+    if (codeToVerify.length < 4) {
+      setErrorMessage('Please enter your 4-digit PIN or code.');
       return;
     }
     setErrorMessage('');
     setIsVerifying(true);
 
-    // Simulate OTP verification and database lookup
-    setTimeout(async () => {
+    try {
+      await verifyOtp(codeToVerify);
+      const activeUser = useAuthStore.getState().user;
       setIsVerifying(false);
-      // Simulate matching existing member "Grace Adeyemi" -> "Grace A."
       setMatchedMember({
-        displayName: 'Grace A.',
-        memberCode: user.memberCode,
-        campus: 'Ekklesia Lagos Main Campus',
+        displayName: activeUser?.fullName || 'Church Member',
+        memberCode: activeUser?.memberCode || 'MBR-001',
+        campus: activeUser?.campusName || 'Christ Chapel Main Sanctuary',
       });
-    }, 900);
+    } catch (err: any) {
+      setIsVerifying(false);
+      setErrorMessage(err.message || 'Verification failed. Please check your credentials.');
+    }
   };
 
   const handleConfirmMemberMatch = async () => {
     await verifyOtp(otpCode || '123456');
     router.replace('/(tabs)');
+  };
+
+  const handleResend = async () => {
+    setCountdown(60);
+    setStatusMessage('');
+    setErrorMessage('');
+    try {
+      const res = await loginWithPhone(identifier);
+      setStatusMessage(res?.message || 'New verification code sent to your email!');
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to resend code. Please try again.');
+    }
   };
 
   const handleAutoFill = () => {
@@ -144,6 +161,22 @@ export default function OtpScreen() {
                 Enter the 6-digit code sent to {identifier}
               </Text>
 
+              {statusMessage ? (
+                <View style={[styles.bannerBox, { backgroundColor: 'rgba(217, 119, 6, 0.1)', borderColor: colors.goldDark }]}>
+                  <Text style={[styles.bannerText, { color: colors.goldDark }]}>
+                    ✉️ {statusMessage}
+                  </Text>
+                </View>
+              ) : null}
+
+              {errorMessage ? (
+                <View style={[styles.bannerBox, { backgroundColor: colors.burgundyLight, borderColor: colors.burgundy }]}>
+                  <Text style={[styles.bannerText, { color: colors.burgundy }]}>
+                    ⚠️ {errorMessage}
+                  </Text>
+                </View>
+              ) : null}
+
               {/* 6-Digit Code Input */}
               <View style={styles.otpInputContainer}>
                 <TextInput
@@ -208,12 +241,12 @@ export default function OtpScreen() {
               <View style={styles.resendSection}>
                 {countdown > 0 ? (
                   <Text style={[styles.countdownText, { color: colors.textTertiary }]}>
-                    Resend SMS code in {countdown}s
+                    Resend code in {countdown}s
                   </Text>
                 ) : (
-                  <TouchableOpacity onPress={() => setCountdown(60)}>
+                  <TouchableOpacity onPress={handleResend}>
                     <Text style={[styles.resendLink, { color: colors.burgundy }]}>
-                      Resend SMS OTP
+                      Resend Email / SMS Code
                     </Text>
                   </TouchableOpacity>
                 )}
@@ -300,6 +333,20 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12,
     marginBottom: 10,
+  },
+  bannerBox: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    marginBottom: 16,
+    width: '100%',
+  },
+  bannerText: {
+    fontSize: 12,
+    fontWeight: '600',
+    textAlign: 'center',
+    lineHeight: 16,
   },
   testFillBtn: {
     paddingVertical: 8,

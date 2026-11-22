@@ -18,6 +18,7 @@ export interface UserProfile {
   isRegistered: boolean;
   biometricsEnabled: boolean;
   pinEnabled: boolean;
+  appPin?: string;
   stats: {
     sundaysAttended: number;
     totalGivenNaira: number;
@@ -170,4 +171,31 @@ export interface AppNotification {
   type: 'announcement' | 'giving' | 'event' | 'duty' | 'sermon' | 'prayer';
   isRead: boolean;
 }
+
+export interface DailyDevotion {
+  id: string;
+  date: string; // YYYY-MM-DD
+  dateFormatted: string; // e.g. "Sunday, 8 November 2026"
+  title: string;
+  scriptureRef: string; // e.g. "Psalm 5:12"
+  scriptureText: string;
+  message: string;
+  prayer: string;
+  thoughtOfDay: string;
+  confession: string;
+  aiInsights?: string;
+  status: 'published' | 'draft';
+}
+
+export interface ChurchSettings {
+  churchName: string;
+  churchFullName: string;
+  appName: string;
+  currency: string;
+  logoUrl?: string;
+  appPinEnabled: boolean;
+  welcomeMessage: string;
+  tagline: string;
+}
+
 

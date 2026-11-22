@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -18,14 +18,16 @@ import {
   Gift,
   HandHeart,
   BookOpen,
+  BookMarked,
   FileEdit,
+  Users,
   Sparkles,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useNotificationStore } from '../../store/useNotificationStore';
 import { useCheckInStore } from '../../store/useCheckInStore';
 import { useAppTheme } from '../../theme/ThemeContext';
-import { mockSermons } from '../../mock/sermons';
+import { useLiveSermonsStore, useLiveEventsStore, useChurchSettingsStore } from '../../store/liveStores';
 import { mockEvents } from '../../mock/events';
 import { SermonCard } from '../../components/cards/SermonCard';
 import { EventCard } from '../../components/cards/EventCard';
@@ -44,8 +46,18 @@ export default function HomeScreen() {
   const isTablet = width >= 768;
   const [aiModalVisible, setAiModalVisible] = useState(false);
 
-  const latestSermon = mockSermons[0];
-  const upcomingEvents = mockEvents.slice(0, 2);
+  const { sermons, fetchSermons } = useLiveSermonsStore();
+  const { events, fetchEvents } = useLiveEventsStore();
+  const { settings, fetchSettings } = useChurchSettingsStore();
+
+  useEffect(() => {
+    fetchSermons();
+    fetchEvents();
+    fetchSettings();
+  }, []);
+
+  const latestSermon = sermons.length > 0 ? sermons[0] : null;
+  const upcomingEvents = events.length > 0 ? events.slice(0, 2) : mockEvents.slice(0, 2);
   const unread = unreadCount();
 
   const triggerHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
@@ -252,6 +264,22 @@ export default function HomeScreen() {
             </View>
             <Text style={[styles.actionLabel, { color: colors.textPrimary }]}>Journal</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionItem}
+            onPress={() => handleActionPress('/devotion')}
+            activeOpacity={0.8}
+          >
+            <View
+              style={[
+                styles.actionIconCircle,
+                { backgroundColor: 'rgba(197,155,39,0.12)', borderColor: colors.goldDark },
+              ]}
+            >
+              <BookMarked size={20} color={colors.goldDark} />
+            </View>
+            <Text style={[styles.actionLabel, { color: colors.textPrimary }]}>Devotion</Text>
+          </TouchableOpacity>
         </View>
 
         {/* BEAUTIFUL HOME WIDGETS */}
@@ -275,7 +303,15 @@ export default function HomeScreen() {
               <Text style={[styles.seeAllText, { color: colors.goldDark }]}>See All &gt;</Text>
             </TouchableOpacity>
           </View>
-          <SermonCard sermon={latestSermon} />
+          {latestSermon ? (
+            <SermonCard sermon={latestSermon} />
+          ) : (
+            <View style={[styles.emptySermonCard, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}>
+              <Text style={[styles.emptySermonText, { color: colors.textSecondary }]}>
+                No sermons published yet. Check back soon!
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Upcoming Events Section */}
@@ -313,7 +349,7 @@ export default function HomeScreen() {
             activeOpacity={0.85}
           >
             <View style={[styles.lifeBadge, { backgroundColor: colors.burgundyLight }]}>
-              <Sparkles size={16} color={colors.burgundy} />
+              <Users size={16} color={colors.burgundy} />
             </View>
             <Text style={[styles.lifeCardTitle, { color: colors.textPrimary }]}>Cell Groups</Text>
             <Text style={[styles.lifeCardSub, { color: colors.textSecondary }]}>Connect near home</Text>
@@ -543,5 +579,16 @@ const styles = StyleSheet.create({
   },
   lifeCardSub: {
     fontSize: 11,
+  },
+  emptySermonCard: {
+    padding: 24,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptySermonText: {
+    fontSize: 13,
+    textAlign: 'center',
   },
 });

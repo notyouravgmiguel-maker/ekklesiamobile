@@ -180,7 +180,14 @@ export const useJournalStore = create<JournalState>()(
         try {
           const stored = await AsyncStorage.getItem(STORAGE_KEY);
           if (stored) {
-            set({ entries: JSON.parse(stored) });
+            const parsed = JSON.parse(stored);
+            if (Array.isArray(parsed)) {
+              set({ entries: parsed });
+            } else if (parsed && parsed.state && Array.isArray(parsed.state.entries)) {
+              set({ entries: parsed.state.entries });
+            } else if (parsed && Array.isArray(parsed.entries)) {
+              set({ entries: parsed.entries });
+            }
           }
         } catch (e) {
           console.warn('Failed to load journal entries', e);
@@ -188,7 +195,8 @@ export const useJournalStore = create<JournalState>()(
       },
 
       saveEntry: async (entryInput) => {
-        const { entries } = get();
+        const rawEntries = get().entries;
+        const entries = Array.isArray(rawEntries) ? rawEntries : INITIAL_ENTRIES;
         const now = new Date();
         const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
         const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -197,8 +205,9 @@ export const useJournalStore = create<JournalState>()(
         let savedEntry: JournalEntry;
 
         if (entryInput.id) {
+          const existing = entries.find((e) => e.id === entryInput.id);
           savedEntry = {
-            ...(entries.find((e) => e.id === entryInput.id) as JournalEntry),
+            ...(existing || { id: entryInput.id, createdAt: dateStr, isSynced: true }),
             ...entryInput,
             updatedAt: timeStr,
             isSynced: true,
@@ -220,7 +229,8 @@ export const useJournalStore = create<JournalState>()(
       },
 
       toggleAnsweredPrayer: async (id: string) => {
-        const { entries } = get();
+        const rawEntries = get().entries;
+        const entries = Array.isArray(rawEntries) ? rawEntries : INITIAL_ENTRIES;
         const nowStr = new Date().toLocaleDateString([], { month: 'short', day: 'numeric' });
         const updated = entries.map((e) => {
           if (e.id === id) {
@@ -230,8 +240,8 @@ export const useJournalStore = create<JournalState>()(
               isAnsweredPrayer: nextAnswered,
               prayerAnsweredDate: nextAnswered ? `Answered on ${nowStr}` : undefined,
               tags: nextAnswered
-                ? Array.from(new Set([...e.tags, '#AnsweredPrayer', '#Testimony']))
-                : e.tags.filter((t) => t !== '#AnsweredPrayer' && t !== '#Testimony'),
+                ? Array.from(new Set([...(e.tags || []), '#AnsweredPrayer', '#Testimony']))
+                : (e.tags || []).filter((t) => t !== '#AnsweredPrayer' && t !== '#Testimony'),
             };
           }
           return e;
@@ -241,8 +251,9 @@ export const useJournalStore = create<JournalState>()(
       },
 
       deleteEntry: async (id: string) => {
-        const updated = get().entries.filter((e) => e.id !== id);
-        set({ entries: updated });
+        const rawEntries = get().entries;
+        const entries = Array.isArray(rawEntries) ? rawEntries : INITIAL_ENTRIES;
+        set({ entries: entries.filter((e) => e.id !== id) });
       },
 
       setSelectedCategory: (cat) => set({ selectedCategory: cat }),

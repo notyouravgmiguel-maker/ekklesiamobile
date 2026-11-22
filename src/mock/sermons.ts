@@ -10,7 +10,6 @@ export const mockSermons: Sermon[] = [
     series: 'Divine Alignment',
     scripture: 'Romans 8:28-30',
     audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-    audioAsset: require('../../assets/audio/your-ways-better.mp3'),
     thumbnailUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop&q=80',
     summary: 'Discovering the undeniable call of God upon your everyday decisions and aligning with His eternal will.',
     outline: [

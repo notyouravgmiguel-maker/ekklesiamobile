@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Linking,
+  ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,15 +18,35 @@ import {
   Phone,
   MessageSquare,
   Sparkles,
-  ChevronRight,
 } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
 import { mockCellGroups } from '../../mock/cellGroups';
+import { fetchCellGroups } from '../../services/endpoints';
 import { BrandFooter } from '../../components/common/BrandFooter';
 
 export default function CellGroupsScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
+
+  const [groups, setGroups] = useState(mockCellGroups);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    (async () => {
+      try {
+        const liveGroups = await fetchCellGroups();
+        if (isMounted && Array.isArray(liveGroups) && liveGroups.length > 0) {
+          setGroups(liveGroups);
+        }
+      } catch (err) {
+        console.warn('Using mock cell groups fallback:', err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    })();
+    return () => { isMounted = false; };
+  }, []);
 
   const handleCall = (phone: string) => {
     Linking.openURL(`tel:${phone}`).catch(() => {});
@@ -40,7 +61,7 @@ export default function CellGroupsScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <View style={styles.topBar}>
         <TouchableOpacity
-          onPress={() => router.canGoBack() ? router.back() : router.push('/(tabs)')}
+          onPress={() => (router.canGoBack() ? router.back() : router.push('/(tabs)'))}
           style={[styles.backBtn, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}
         >
           <ArrowLeft size={20} color={colors.textPrimary} />
@@ -49,10 +70,7 @@ export default function CellGroupsScreen() {
         <View style={{ width: 38 }} />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <View style={[styles.heroCard, { backgroundColor: colors.burgundy }]}>
           <Users size={28} color="#E5B25D" />
           <Text style={styles.heroTitle}>Fellowship in the Neighborhood</Text>
@@ -62,12 +80,15 @@ export default function CellGroupsScreen() {
         </View>
 
         <View style={styles.listSection}>
-          <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
-            Active Home Fellowships ({mockCellGroups.length})
-          </Text>
+          <View style={styles.sectionHeaderRow}>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+              Active Home Fellowships ({groups.length})
+            </Text>
+            {loading && <ActivityIndicator size="small" color={colors.burgundy} />}
+          </View>
 
           <View style={styles.groupsList}>
-            {mockCellGroups.map((group) => (
+            {groups.map((group) => (
               <View
                 key={group.id}
                 style={[
@@ -160,30 +181,38 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 32,
-    gap: 18,
+    paddingTop: 10,
+    paddingBottom: 40,
   },
   heroCard: {
-    borderRadius: 22,
-    padding: 22,
-    gap: 8,
+    padding: 24,
+    borderRadius: 24,
     alignItems: 'center',
+    textAlign: 'center',
+    marginBottom: 20,
   },
   heroTitle: {
     color: '#FFFFFF',
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '800',
+    marginTop: 10,
+    marginBottom: 6,
     textAlign: 'center',
   },
   heroSub: {
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: 'rgba(255,255,255,0.85)',
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 18,
   },
   listSection: {
-    gap: 12,
+    marginBottom: 10,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
   },
   sectionTitle: {
     fontSize: 16,
@@ -193,24 +222,23 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   groupCard: {
-    borderRadius: 18,
-    borderWidth: 1,
     padding: 16,
-    gap: 10,
+    borderRadius: 20,
+    borderWidth: 1,
   },
   cardHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
   },
   groupName: {
     fontSize: 16,
     fontWeight: '700',
-    flex: 1,
   },
   memberBadge: {
-    paddingVertical: 3,
     paddingHorizontal: 8,
+    paddingVertical: 3,
     borderRadius: 8,
   },
   memberBadgeText: {
@@ -218,38 +246,38 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   leaderName: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
+    marginBottom: 8,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    marginTop: 4,
   },
   metaText: {
     fontSize: 12,
-    flex: 1,
   },
   cardActions: {
     flexDirection: 'row',
     gap: 10,
-    paddingTop: 10,
+    marginTop: 14,
+    paddingTop: 12,
     borderTopWidth: 1,
-    marginTop: 4,
   },
   actionBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
+    gap: 6,
+    paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    gap: 6,
   },
   actionBtnText: {
     fontSize: 12,
     fontWeight: '600',
   },
 });
-

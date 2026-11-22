@@ -12,6 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Info, History, ChevronRight } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
 import { useGivingStore } from '../../store/useGivingStore';
+import { useChurchSettingsStore } from '../../store/liveStores';
 import { GivingFund } from '../../types';
 import { GIVING_FUNDS } from '../../mock/giving';
 
@@ -21,6 +22,7 @@ export default function GiveScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
   const { selectedFund, setSelectedFund, amount, setAmount } = useGivingStore();
+  const { settings: churchSettings } = useChurchSettingsStore();
 
   const [customAmountText, setCustomAmountText] = useState(amount.toString());
 
@@ -46,6 +48,9 @@ export default function GiveScreen() {
     router.push('/give/payment');
   };
 
+  const churchName = churchSettings?.churchName || 'Christ Chapel';
+  const currencySymbol = churchSettings?.currency || '₦';
+
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top']}>
       <ScrollView
@@ -57,7 +62,7 @@ export default function GiveScreen() {
           <View>
             <Text style={[styles.title, { color: colors.textPrimary }]}>Give</Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Support the work and mission of Ekklesia.
+              Support the work and mission of {churchName}.
             </Text>
           </View>
           <TouchableOpacity

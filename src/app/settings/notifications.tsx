@@ -45,13 +45,45 @@ export default function NotificationSettingsScreen() {
         contentContainerStyle={styles.scrollContent}
       >
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}>
-          <Text style={[styles.cardHeader, { color: colors.textTertiary }]}>CHURCH NOTIFICATIONS</Text>
+          <Text style={[styles.cardHeader, { color: colors.textTertiary }]}>DAILY SPIRITUAL RHYTHM NOTIFICATIONS</Text>
+
+          <View style={[styles.row, { borderBottomColor: colors.borderSubdued }]}>
+            <View style={styles.rowInfo}>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>Morning Devotion (6:30 AM)</Text>
+              <Text style={[styles.sub, { color: colors.textSecondary }]}>
+                Daily morning reminder to start your day with Scripture & meditation
+              </Text>
+            </View>
+            <Switch
+              value={preferences.dailyDevotionReminder}
+              onValueChange={() => togglePreference('dailyDevotionReminder')}
+              trackColor={{ false: colors.cardSecondary, true: colors.burgundy }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          <View style={[styles.row, { borderBottomColor: colors.borderSubdued }]}>
+            <View style={styles.rowInfo}>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>Evening Bible & Prayer (8:30 PM)</Text>
+              <Text style={[styles.sub, { color: colors.textSecondary }]}>
+                Evening reminder for quiet reflection, scripture reading, and family prayer
+              </Text>
+            </View>
+            <Switch
+              value={preferences.eveningBibleReminder}
+              onValueChange={() => togglePreference('eveningBibleReminder')}
+              trackColor={{ false: colors.cardSecondary, true: colors.burgundy }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          <Text style={[styles.cardHeader, { color: colors.textTertiary, marginTop: 12 }]}>CHURCH CELEBRATIONS & GATHERINGS</Text>
 
           <View style={[styles.row, { borderBottomColor: colors.borderSubdued }]}>
             <View style={styles.rowInfo}>
               <Text style={[styles.title, { color: colors.textPrimary }]}>Service Reminders</Text>
               <Text style={[styles.sub, { color: colors.textSecondary }]}>
-                Sunday and midweek service alerts 1 hour before start
+                Sunday celebration and midweek service alerts 1 hour before start
               </Text>
             </View>
             <Switch

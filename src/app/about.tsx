@@ -20,11 +20,13 @@ import {
   Heart,
 } from 'lucide-react-native';
 import { useAppTheme } from '../theme/ThemeContext';
+import { useChurchSettingsStore } from '../store/liveStores';
 import { BrandFooter } from '../components/common/BrandFooter';
 
 export default function AboutScreen() {
   const router = useRouter();
   const { colors, isDark } = useAppTheme();
+  const { settings } = useChurchSettingsStore();
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
@@ -48,10 +50,10 @@ export default function AboutScreen() {
           <View style={[styles.iconCircle, { backgroundColor: colors.burgundyLight }]}>
             <Church size={36} color={colors.burgundy} />
           </View>
-          <Text style={[styles.appName, { color: colors.textPrimary }]}>Ekklesia</Text>
-          <Text style={[styles.appVersion, { color: colors.textSecondary }]}>Version 1.0.0 (Build 2026.11)</Text>
+          <Text style={[styles.appName, { color: colors.textPrimary }]}>{settings.churchName}</Text>
+          <Text style={[styles.appVersion, { color: colors.textSecondary }]}>Ekklesia Operating System • Build 2026.11</Text>
           <Text style={[styles.tagline, { color: colors.goldDark }]}>
-            "Listen • Give • Belong"
+            "{settings.tagline || 'Listen • Give • Belong'}"
           </Text>
         </View>
 
@@ -59,7 +61,7 @@ export default function AboutScreen() {
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}>
           <Text style={[styles.cardHeader, { color: colors.textTertiary }]}>OUR CALLING</Text>
           <Text style={[styles.bodyText, { color: colors.textPrimary }]}>
-            Ekklesia exists to nurture authentic disciples of Jesus Christ who manifest the Kingdom of God in family, marketplace, and culture through transformative biblical teaching, sacrificial love, and covenant community.
+            {settings.churchFullName || settings.churchName} exists to nurture authentic disciples of Jesus Christ who manifest the Kingdom of God in family, marketplace, and culture through transformative biblical teaching, sacrificial love, and covenant community.
           </Text>
         </View>
 

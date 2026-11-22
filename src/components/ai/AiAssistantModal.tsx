@@ -17,10 +17,9 @@ import {
   Mic,
   MicOff,
   Send,
-  Sparkles,
+  BookMarked,
   BookOpen,
   ArrowRight,
-  KeyRound,
   Check,
   CheckCircle2,
 } from 'lucide-react-native';
@@ -51,42 +50,15 @@ export function AiAssistantModal({ visible, onClose }: AiAssistantModalProps) {
   const [inputText, setInputText] = useState('');
   const [isThinking, setIsThinking] = useState(false);
 
-  // Key configuration state
-  const [showKeyModal, setShowKeyModal] = useState(false);
-  const [keyInput, setKeyInput] = useState('');
-  const [hasConfiguredKey, setHasConfiguredKey] = useState(false);
-
   // Study / Reflection State
   const [studyResponse, setStudyResponse] = useState<(ReflectionResult & { inquiry: string }) | null>(
     null
   );
 
-  useEffect(() => {
-    if (visible) {
-      aiService.getApiKey().then((k) => {
-        setHasConfiguredKey(!!k);
-        if (k) setKeyInput(k);
-      });
-    }
-  }, [visible]);
-
   const triggerHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(style).catch(() => {});
     }
-  };
-
-  const handleSaveKey = async () => {
-    triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-    await aiService.setApiKey(keyInput);
-    setHasConfiguredKey(!!keyInput.trim());
-    setShowKeyModal(false);
-    Alert.alert(
-      'API Key Saved',
-      keyInput.trim()
-        ? 'Your OpenRouter API Key is active. The AI will use your key with optimized token limits.'
-        : 'API Key cleared. Ekklesia will use curated theological meditations.'
-    );
   };
 
   const handleAskStudy = async (query: string) => {
@@ -134,35 +106,30 @@ export function AiAssistantModal({ visible, onClose }: AiAssistantModalProps) {
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerTitleRow}>
-              <Sparkles size={20} color={colors.accent} />
+              <BookMarked size={20} color={colors.accent} />
               <Text style={[styles.title, { color: colors.textPrimary }]}>Scripture Companion</Text>
             </View>
 
             <View style={styles.headerActions}>
-              <TouchableOpacity
-                onPress={() => {
-                  triggerHaptic();
-                  setShowKeyModal(true);
-                }}
+              <View
                 style={[
                   styles.keyButton,
                   {
-                    backgroundColor: hasConfiguredKey ? colors.surface : colors.goldLight,
+                    backgroundColor: colors.surface,
                     borderColor: colors.borderSubdued,
                   },
                 ]}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               >
-                <KeyRound size={14} color={hasConfiguredKey ? colors.accent : colors.goldDark} />
+                <BookMarked size={14} color={colors.accent} />
                 <Text
                   style={[
                     styles.keyButtonText,
-                    { color: hasConfiguredKey ? colors.accent : colors.goldDark },
+                    { color: colors.accent },
                   ]}
                 >
-                  {hasConfiguredKey ? 'Key Active' : 'Set Key'}
+                  Pastoral Study
                 </Text>
-              </TouchableOpacity>
+              </View>
 
               <TouchableOpacity
                 onPress={() => {
@@ -375,82 +342,6 @@ export function AiAssistantModal({ visible, onClose }: AiAssistantModalProps) {
               <Send size={18} color={inputText.trim() ? '#FFFFFF' : colors.textTertiary} />
             </TouchableOpacity>
           </View>
-
-          {/* API Key Modal */}
-          <Modal
-            visible={showKeyModal}
-            transparent
-            animationType="fade"
-            onRequestClose={() => setShowKeyModal(false)}
-          >
-            <View style={styles.modalBackdrop}>
-              <View
-                style={[
-                  styles.keyModalCard,
-                  { backgroundColor: colors.card, borderColor: colors.borderSubdued },
-                ]}
-              >
-                <View style={styles.keyModalHeader}>
-                  <KeyRound size={20} color={colors.burgundy} />
-                  <Text style={[styles.keyModalTitle, { color: colors.textPrimary }]}>
-                    OpenRouter API Key
-                  </Text>
-                  <TouchableOpacity
-                    onPress={() => setShowKeyModal(false)}
-                    style={{ marginLeft: 'auto' }}
-                  >
-                    <X size={20} color={colors.textSecondary} />
-                  </TouchableOpacity>
-                </View>
-
-                <Text style={[styles.keyModalDesc, { color: colors.textSecondary }]}>
-                  Enter your OpenRouter key (`sk-or-v1-...`). Requests are optimized with concise
-                  token caps so your credits go further.
-                </Text>
-
-                <TextInput
-                  style={[
-                    styles.keyInput,
-                    {
-                      color: colors.textPrimary,
-                      backgroundColor: colors.surface,
-                      borderColor: colors.borderSubdued,
-                    },
-                  ]}
-                  placeholder="sk-or-v1-..."
-                  placeholderTextColor={colors.textTertiary}
-                  value={keyInput}
-                  onChangeText={setKeyInput}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  secureTextEntry
-                />
-
-                <View style={styles.keyModalActions}>
-                  <TouchableOpacity
-                    onPress={() => {
-                      setKeyInput('');
-                      aiService.clearApiKey();
-                      setHasConfiguredKey(false);
-                      setShowKeyModal(false);
-                      triggerHaptic();
-                    }}
-                    style={[styles.keyActionBtn, { borderColor: colors.borderSubdued }]}
-                  >
-                    <Text style={[styles.keyActionText, { color: colors.textSecondary }]}>Clear</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    onPress={handleSaveKey}
-                    style={[styles.keyActionBtnPrimary, { backgroundColor: colors.burgundy }]}
-                  >
-                    <Check size={16} color="#FFFFFF" />
-                    <Text style={styles.keyActionTextPrimary}>Save Key</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </View>
-          </Modal>
         </View>
       </KeyboardAvoidingView>
     </Modal>

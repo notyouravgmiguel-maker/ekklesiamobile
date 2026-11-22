@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { createAudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useAudioPlayerStore } from '../store/useAudioPlayerStore';
 
 export function useAudioPlaybackEngine() {
@@ -16,6 +16,21 @@ export function useAudioPlaybackEngine() {
   const playerRef = useRef<any>(null);
   const lastReportedSecRef = useRef(0);
 
+  // Configure continuous background audio playback
+  useEffect(() => {
+    try {
+      setAudioModeAsync({
+        shouldPlayInBackground: true,
+        playsInSilentMode: true,
+        interruptionMode: 'doNotMix',
+      }).catch((e) => {
+        console.warn('Audio background mode notice:', e);
+      });
+    } catch (e) {
+      console.warn('setAudioModeAsync error:', e);
+    }
+  }, []);
+
   // Initialize saved offline downloads & favorites on mount
   useEffect(() => {
     initPersistedData();
@@ -23,8 +38,8 @@ export function useAudioPlaybackEngine() {
 
   const sourceUri =
     downloadedMap[currentSermon.id]?.localUri ||
-    currentSermon.audioAsset ||
-    currentSermon.audioUrl;
+    currentSermon.audioUrl ||
+    currentSermon.audioAsset;
 
   // Create / recreate the real audio player when the sermon or source changes
   useEffect(() => {
@@ -45,6 +60,20 @@ export function useAudioPlaybackEngine() {
     const resumeAt = Math.max(0, Math.round(positionSec));
     if (resumeAt > 0) {
       player.seekTo(resumeAt).catch(() => {});
+    }
+
+    // Set lock screen controls & persistent metadata for background playback
+    if (typeof player.setActiveForLockScreen === 'function') {
+      try {
+        player.setActiveForLockScreen(true, {
+          title: currentSermon.title || 'Church Sermon',
+          artist: currentSermon.preacher || 'Christ Chapel',
+          album: currentSermon.series || 'Sermons & Podcasts',
+          artworkUrl: currentSermon.thumbnailUrl || undefined,
+        });
+      } catch (err) {
+        console.warn('setActiveForLockScreen notice:', err);
+      }
     }
 
     const subscription = player.addListener('playbackStatusUpdate', (status: any) => {

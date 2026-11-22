@@ -28,6 +28,11 @@ export function AudioQuickResumeWidget() {
   const isSaved = isDownloaded(currentSermon.id);
   const progressRatio = durationSec > 0 ? Math.min(positionSec / durationSec, 1) : 0;
 
+  // Don't show if user hasn't actively started playback or selected a sermon
+  if (!currentSermon || (!isPlaying && positionSec === 0)) {
+    return null;
+  }
+
   const triggerHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
     if (Platform.OS !== 'web') {
       Haptics.impactAsync(style).catch(() => {});

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -18,7 +18,11 @@ const CATEGORIES = ['All', 'Service', 'Fellowship', 'Youth', 'Special'];
 export default function EventsScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
-  const { events, toggleRsvp, toggleReminder } = useEventsStore();
+  const { events, toggleRsvp, toggleReminder, fetchEvents } = useEventsStore();
+
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
 
   const [activeCategory, setActiveCategory] = useState('All');
 

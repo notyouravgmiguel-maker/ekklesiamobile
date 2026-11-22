@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -27,6 +27,7 @@ import {
 } from 'lucide-react-native';
 import { useAppTheme } from '../theme/ThemeContext';
 import { mockBulletin } from '../mock/bulletin';
+import { useLiveBulletinStore } from '../store/liveStores';
 import { BrandFooter } from '../components/common/BrandFooter';
 
 export default function BulletinScreen() {
@@ -34,6 +35,14 @@ export default function BulletinScreen() {
   const { colors } = useAppTheme();
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
+
+  const { bulletin, fetchBulletin } = useLiveBulletinStore();
+
+  useEffect(() => {
+    fetchBulletin();
+  }, [fetchBulletin]);
+
+  const currentBulletin = bulletin || mockBulletin;
 
   const [downloading, setDownloading] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
@@ -53,8 +62,8 @@ export default function BulletinScreen() {
   const handleShare = async () => {
     try {
       await Share.share({
-        title: `Ekklesia Sunday Bulletin - ${mockBulletin.dateStr}`,
-        message: `Ekklesia Sunday Bulletin (${mockBulletin.dateStr}):\nTheme: "${mockBulletin.theme}"\nMemory Verse: ${mockBulletin.memoryVerse.reference}\nRead full bulletin in the app.`,
+        title: `Ekklesia Sunday Bulletin - ${currentBulletin.dateStr}`,
+        message: `Ekklesia Sunday Bulletin (${currentBulletin.dateStr}):\nTheme: "${currentBulletin.theme}"\nMemory Verse: ${currentBulletin.memoryVerse.reference}\nRead full bulletin in the app.`,
       });
     } catch {}
   };
@@ -117,8 +126,8 @@ export default function BulletinScreen() {
       >
         {/* Cover Card */}
         <View style={[styles.coverCard, { backgroundColor: colors.burgundy }]}>
-          <Text style={styles.coverDate}>{mockBulletin.dateStr.toUpperCase()}</Text>
-          <Text style={styles.coverTheme}>"{mockBulletin.theme}"</Text>
+          <Text style={styles.coverDate}>{currentBulletin.dateStr.toUpperCase()}</Text>
+          <Text style={styles.coverTheme}>"{currentBulletin.theme}"</Text>
           <View style={styles.coverPill}>
             <Text style={styles.coverPillText}>OFFICIAL ORDER OF WORSHIP</Text>
           </View>
@@ -131,10 +140,10 @@ export default function BulletinScreen() {
             <Text style={[styles.verseCardTitle, { color: colors.goldDark }]}>MEMORY VERSE</Text>
           </View>
           <Text style={[styles.verseText, { color: colors.textPrimary }]}>
-            "{mockBulletin.memoryVerse.text}"
+            "{currentBulletin.memoryVerse.text}"
           </Text>
           <Text style={[styles.verseRef, { color: colors.burgundy }]}>
-            — {mockBulletin.memoryVerse.reference}
+            — {currentBulletin.memoryVerse.reference}
           </Text>
 
           {/* Quick open in Bible */}
@@ -156,7 +165,7 @@ export default function BulletinScreen() {
             <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>From the Pastor's Heart</Text>
           </View>
           <Text style={[styles.pastoralText, { color: colors.textSecondary }]}>
-            {mockBulletin.pastoralWord}
+            {currentBulletin.pastoralWord}
           </Text>
         </View>
 
@@ -168,12 +177,12 @@ export default function BulletinScreen() {
           </View>
 
           <View style={styles.timeline}>
-            {mockBulletin.orderOfService.map((item, idx) => (
+            {currentBulletin.orderOfService.map((item, idx) => (
               <View key={idx} style={styles.timelineRow}>
                 <View style={styles.timelineLeft}>
                   <Text style={[styles.timelineTime, { color: colors.burgundy }]}>{item.time}</Text>
                   <View style={[styles.timelineDot, { backgroundColor: colors.gold }]} />
-                  {idx < mockBulletin.orderOfService.length - 1 && (
+                  {idx < currentBulletin.orderOfService.length - 1 && (
                     <View style={[styles.timelineLine, { backgroundColor: colors.borderSubdued }]} />
                   )}
                 </View>
@@ -193,10 +202,10 @@ export default function BulletinScreen() {
             <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Sermon Outline</Text>
           </View>
           <Text style={[styles.outlineTheme, { color: colors.goldDark }]}>
-            {mockBulletin.sermonOutline.title}
+            {currentBulletin.sermonOutline.title}
           </Text>
           <View style={styles.pointsList}>
-            {mockBulletin.sermonOutline.points.map((pt, i) => (
+            {currentBulletin.sermonOutline.points.map((pt, i) => (
               <Text key={i} style={[styles.outlinePoint, { color: colors.textSecondary }]}>
                 {pt}
               </Text>
@@ -228,7 +237,7 @@ export default function BulletinScreen() {
             <Sparkles size={18} color={colors.goldDark} />
             <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Announcements</Text>
           </View>
-          {mockBulletin.announcements.map((ann, i) => (
+          {currentBulletin.announcements.map((ann, i) => (
             <View key={i} style={styles.annItem}>
               <View style={[styles.bulletDot, { backgroundColor: colors.burgundy }]} />
               <Text style={[styles.annText, { color: colors.textSecondary }]}>{ann}</Text>
@@ -241,7 +250,7 @@ export default function BulletinScreen() {
           <Text style={[styles.sectionTitle, { color: colors.textPrimary, marginBottom: 12 }]}>
             Weekly Intercessory Focus
           </Text>
-          {mockBulletin.prayerPoints.map((pp, i) => (
+          {currentBulletin.prayerPoints.map((pp, i) => (
             <View key={i} style={styles.annItem}>
               <View style={[styles.bulletDot, { backgroundColor: colors.gold }]} />
               <Text style={[styles.annText, { color: colors.textSecondary }]}>{pp}</Text>

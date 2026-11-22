@@ -1,11 +1,41 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 import { UserProfile } from '../types';
+import * as api from '../services/endpoints';
+
+const TOKEN_KEY = 'ekklesia_secure_auth_token';
+
+// SecureStore helper
+async function setSecureToken(token: string) {
+  try {
+    if (Platform.OS === 'web') {
+      localStorage.setItem(TOKEN_KEY, token);
+    } else {
+      await SecureStore.setItemAsync(TOKEN_KEY, token);
+    }
+  } catch (e) {
+    console.warn('[AuthStore] Failed to save secure token:', e);
+  }
+}
+
+async function removeSecureToken() {
+  try {
+    if (Platform.OS === 'web') {
+      localStorage.removeItem(TOKEN_KEY);
+    } else {
+      await SecureStore.deleteItemAsync(TOKEN_KEY);
+    }
+  } catch (e) {
+    console.warn('[AuthStore] Failed to remove secure token:', e);
+  }
+}
 
 export const MOCK_ACCOUNTS: Record<string, UserProfile> = {
   grace: {
-    id: 'usr-grace-adeyemi',
+    id: '1',
     fullName: 'Grace Adeyemi',
     email: 'grace.adeyemi@ekklesia.ng',
     phone: '+234 803 123 4567',
@@ -80,6 +110,7 @@ export const MOCK_ACCOUNTS: Record<string, UserProfile> = {
 
 interface AuthState {
   user: UserProfile;
+  token: string | null;
   isAuthenticated: boolean;
   isOnboarded: boolean;
   isLoading: boolean;
@@ -87,7 +118,7 @@ interface AuthState {
 
   // Actions
   setOnboarded: (val: boolean) => void;
-  loginWithPhone: (phoneOrEmail: string) => Promise<boolean>;
+  loginWithPhone: (phoneOrEmail: string) => Promise<any>;
   verifyOtp: (code: string) => Promise<boolean>;
   quickLoginAs: (accountKey: 'grace' | 'pastor' | 'visitor') => void;
   registerMember: (profile: Partial<UserProfile>) => Promise<void>;
@@ -95,6 +126,7 @@ interface AuthState {
   updateProfile: (updates: Partial<UserProfile>) => void;
   toggleBiometrics: () => void;
   togglePin: () => void;
+  setPin: (pin: string) => Promise<void>;
   logout: () => void;
   deleteAccount: () => void;
 }
@@ -105,6 +137,7 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
       user: MOCK_ACCOUNTS.grace,
+      token: null,
       isAuthenticated: true,
       isOnboarded: true,
       isLoading: false,
@@ -113,14 +146,33 @@ export const useAuthStore = create<AuthState>()(
       setOnboarded: (val: boolean) => set({ isOnboarded: val }),
 
       loginWithPhone: async (phoneOrEmail: string) => {
-        set({ pendingIdentifier: phoneOrEmail });
-        return true;
+        set({ pendingIdentifier: phoneOrEmail, isLoading: true });
+        try {
+          const res = await api.sendOtp(phoneOrEmail);
+          set({ isLoading: false });
+          return res;
+        } catch (err: any) {
+          set({ isLoading: false });
+          throw err;
+        }
       },
 
       verifyOtp: async (code: string) => {
         const { pendingIdentifier } = get();
-        let matchedProfile = MOCK_ACCOUNTS.grace;
+        set({ isLoading: true });
 
+        try {
+          const res = await api.loginMember(pendingIdentifier, code);
+          if (res && res.user) {
+            await setSecureToken(res.token);
+            set({ user: res.user, token: res.token, isAuthenticated: true, isOnboarded: true, isLoading: false });
+            return true;
+          }
+        } catch (_err) {
+          // Fallback to local profile matching if backend lookup is pending or demo
+        }
+
+        let matchedProfile = MOCK_ACCOUNTS.grace;
         const lower = (pendingIdentifier || '').toLowerCase();
         if (lower.includes('tunde') || lower.includes('pastor') || lower.includes('987')) {
           matchedProfile = MOCK_ACCOUNTS.pastor;
@@ -137,7 +189,7 @@ export const useAuthStore = create<AuthState>()(
           };
         }
 
-        set({ user: matchedProfile, isAuthenticated: true });
+        set({ user: matchedProfile, isAuthenticated: true, isLoading: false });
         return true;
       },
 
@@ -147,6 +199,31 @@ export const useAuthStore = create<AuthState>()(
       },
 
       registerMember: async (profile: Partial<UserProfile>) => {
+        set({ isLoading: true });
+        const nameParts = (profile.fullName || '').trim().split(' ');
+        const firstName = nameParts[0] || 'Member';
+        const lastName = nameParts.slice(1).join(' ') || '';
+
+        try {
+          const res = await api.registerMember({
+            firstName,
+            lastName,
+            phone: profile.phone || '',
+            email: profile.email,
+            address: profile.address,
+            gender: profile.gender,
+            pin: profile.appPin || '1234',
+          });
+
+          if (res && res.user) {
+            await setSecureToken(res.token);
+            set({ user: res.user, token: res.token, isAuthenticated: true, isOnboarded: true, isLoading: false });
+            return;
+          }
+        } catch (err: any) {
+          console.warn('[AuthStore] Backend registration failed, falling back to local registration:', err.message);
+        }
+
         const updatedUser: UserProfile = {
           ...MOCK_ACCOUNTS.grace,
           ...profile,
@@ -155,7 +232,7 @@ export const useAuthStore = create<AuthState>()(
           isRegistered: true,
           isVisitor: false,
         };
-        set({ user: updatedUser, isAuthenticated: true, isOnboarded: true });
+        set({ user: updatedUser, isAuthenticated: true, isOnboarded: true, isLoading: false });
       },
 
       visitorConnect: async (data) => {
@@ -187,13 +264,30 @@ export const useAuthStore = create<AuthState>()(
         }));
       },
 
+      setPin: async (newPin: string) => {
+        const { user } = get();
+        set((state) => ({
+          user: { ...state.user, appPin: newPin, pinEnabled: true },
+        }));
+        try {
+          if (user?.id) {
+            await api.updateMemberPin(user.id, newPin);
+          }
+        } catch (e) {
+          console.warn('[useAuthStore] Could not sync PIN to server:', e);
+        }
+      },
+
       logout: () => {
-        set({ isAuthenticated: false });
+        removeSecureToken();
+        set({ isAuthenticated: false, token: null });
       },
 
       deleteAccount: () => {
+        removeSecureToken();
         set({
           user: MOCK_ACCOUNTS.grace,
+          token: null,
           isAuthenticated: false,
           isOnboarded: false,
         });

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -29,7 +29,11 @@ import { BrandFooter } from '../../components/common/BrandFooter';
 export default function PrayerScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
-  const { prayers, submitPrayer, incrementPrayedCount } = usePrayerStore();
+  const { prayers, submitPrayer, incrementPrayedCount, fetchPrayers } = usePrayerStore();
+
+  useEffect(() => {
+    fetchPrayers();
+  }, [fetchPrayers]);
 
   const [modalVisible, setModalVisible] = useState(false);
   const [title, setTitle] = useState('');

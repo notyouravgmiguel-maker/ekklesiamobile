@@ -7,6 +7,9 @@ import { ThemeProvider, useAppTheme } from '../theme/ThemeContext';
 import * as SplashScreen from 'expo-splash-screen';
 import { View, StyleSheet, Platform } from 'react-native';
 import { useAudioPlaybackEngine } from '../hooks/useAudioPlaybackEngine';
+import { PushNotificationService } from '../services/notifications';
+import { useAuthStore } from '../store/useAuthStore';
+import { useNotificationStore } from '../store/useNotificationStore';
 
 if (Platform.OS !== 'web') {
   SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -14,13 +17,29 @@ if (Platform.OS !== 'web') {
 
 function RootContent() {
   const { isDark, colors } = useAppTheme();
+  const { user } = useAuthStore();
   useAudioPlaybackEngine();
 
   useEffect(() => {
     if (Platform.OS !== 'web') {
       SplashScreen.hideAsync().catch(() => {});
     }
-  }, []);
+
+    // Auto-Register Push & System Notifications (Mobile & Web)
+    const memberId = (user as any)?.id ? String((user as any).id) : undefined;
+    PushNotificationService.registerForPushNotifications(memberId).catch(console.warn);
+    PushNotificationService.scheduleAllAutomatedReminders().catch(console.warn);
+
+    // Initial Live Notification Sync
+    useNotificationStore.getState().fetchLiveAnnouncements();
+
+    // Background Polling Worker (Every 5 seconds) for real-time desktop & phone popups
+    const pollInterval = setInterval(() => {
+      useNotificationStore.getState().fetchLiveAnnouncements();
+    }, 5000);
+
+    return () => clearInterval(pollInterval);
+  }, [(user as any)?.id]);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -24,6 +24,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { useAppTheme } from '../../theme/ThemeContext';
 import { useNotificationStore } from '../../store/useNotificationStore';
+import { PushNotificationService } from '../../services/notifications';
 import { BrandFooter } from '../../components/common/BrandFooter';
 
 type FilterType = 'all' | 'announcement' | 'sermon' | 'giving' | 'event';
@@ -40,7 +41,12 @@ export default function NotificationsScreen() {
     markAllAsRead,
     deleteNotification,
     unreadCount,
+    fetchLiveAnnouncements,
   } = useNotificationStore();
+
+  useEffect(() => {
+    fetchLiveAnnouncements();
+  }, [fetchLiveAnnouncements]);
 
   const [activeFilter, setActiveFilter] = useState<FilterType>('all');
   const unread = unreadCount();
@@ -202,6 +208,35 @@ export default function NotificationsScreen() {
           { maxWidth: isTablet ? 720 : '100%', alignSelf: 'center', width: '100%' },
         ]}
       >
+        {/* Desktop / Outside-App Alert Activation Banner */}
+        <TouchableOpacity
+          style={[styles.desktopPermCard, { backgroundColor: colors.burgundyLight, borderColor: colors.burgundy }]}
+          onPress={async () => {
+            triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+            const ok = await PushNotificationService.requestWebPermission();
+            if (ok) {
+              alert('Desktop alert sent! Look at the bottom-right corner of your screen.');
+            } else {
+              alert('Permission requested. If you did not see a popup, click the lock icon beside the URL in your browser address bar and enable Notifications.');
+            }
+          }}
+          activeOpacity={0.85}
+        >
+          <View style={styles.desktopPermLeft}>
+            <Bell size={20} color={colors.burgundy} />
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.desktopPermTitle, { color: colors.burgundy }]}>
+                Enable Desktop & System Alerts
+              </Text>
+              <Text style={[styles.desktopPermSub, { color: colors.textSecondary }]}>
+                Tap here to allow live notification banners outside this window.
+              </Text>
+            </View>
+          </View>
+          <View style={[styles.testPill, { backgroundColor: colors.burgundy }]}>
+            <Text style={styles.testPillText}>Allow / Test</Text>
+          </View>
+        </TouchableOpacity>
         {groups.map((grp) => {
           const list = filteredNotifications.filter((n) => n.group === grp);
           if (list.length === 0) return null;
@@ -498,5 +533,42 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 19,
+  },
+  desktopPermCard: {
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 4,
+  },
+  desktopPermLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  desktopPermTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    marginBottom: 2,
+  },
+  desktopPermSub: {
+    fontSize: 11,
+    lineHeight: 15,
+  },
+  testPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  testPillText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '800',
   },
 });

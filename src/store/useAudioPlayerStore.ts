@@ -4,7 +4,34 @@ import { File, Paths } from 'expo-file-system';
 import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 import { Sermon } from '../types';
-import { mockSermons } from '../mock/sermons';
+import { useLiveSermonsStore } from './liveStores';
+
+const DEFAULT_DATABASE_SERMON: Sermon = {
+  id: '1',
+  title: 'Walking in Divine Purpose',
+  preacher: 'Pastor Tunde Adeyemi',
+  date: 'Sunday, 8 Nov 2026',
+  durationMinutes: 45,
+  series: 'Divine Alignment',
+  scripture: 'Romans 8:28-30',
+  audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+  thumbnailUrl: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800&auto=format&fit=crop&q=80',
+  summary: 'Discovering the undeniable call of God upon your everyday decisions.',
+  outline: ['1. Divine origin of your assignment', '2. Sensitivity to the Holy Spirit', '3. Courage to release the familiar'],
+  isFeatured: true,
+  isDownloaded: false,
+  isFavorite: false,
+};
+
+function getAvailableSermons(): Sermon[] {
+  try {
+    const live = useLiveSermonsStore.getState().sermons;
+    if (live && live.length > 0) {
+      return live;
+    }
+  } catch (_e) {}
+  return [DEFAULT_DATABASE_SERMON];
+}
 
 const DOWNLOADS_STORAGE_KEY = '@ekklesia_downloaded_sermons';
 const FAVORITES_STORAGE_KEY = '@ekklesia_favorite_sermons';
@@ -64,7 +91,7 @@ const triggerHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedba
 };
 
 export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
-  currentSermon: mockSermons[0],
+  currentSermon: DEFAULT_DATABASE_SERMON,
   isPlaying: false,
   positionSec: 0,
   durationSec: 2700,
@@ -73,18 +100,15 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
   isMuted: false,
   sleepTimerMinutes: null,
   sleepTimerSecondsLeft: null,
-  isMiniPlayerVisible: true,
-  queue: mockSermons.slice(1),
+  isMiniPlayerVisible: false,
+  queue: [],
   isRepeat: false,
   isShuffle: false,
   userNotes: {
-    'sermon-1': 'God’s divine plan operates even when circumstances seem confusing. Stay aligned in prayer.',
+    '1': 'Walking in Divine Purpose: Discovering the undeniable call of God upon your everyday decisions.',
   },
-  downloadedMap: {
-    'sermon-1': { sermonId: 'sermon-1', downloadedAt: new Date().toISOString() },
-    'sermon-4': { sermonId: 'sermon-4', downloadedAt: new Date().toISOString() },
-  },
-  favoriteIds: ['sermon-1', 'sermon-2', 'sermon-4'],
+  downloadedMap: {},
+  favoriteIds: ['1'],
   downloadingIds: {},
 
   initPersistedData: async () => {
@@ -106,7 +130,8 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
 
   playSermon: (sermon: Sermon) => {
     triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-    const otherSermons = mockSermons.filter((s) => s.id !== sermon.id);
+    const available = getAvailableSermons();
+    const otherSermons = available.filter((s) => s.id !== sermon.id);
     const { downloadedMap, favoriteIds } = get();
     const enriched: Sermon = {
       ...sermon,
@@ -184,8 +209,14 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
         queue: [...remainingQueue, currentSermon],
       });
     } else {
-      const currIdx = mockSermons.findIndex((s) => s.id === currentSermon.id);
-      const nextSermon = mockSermons[(currIdx + 1) % mockSermons.length];
+      const available = getAvailableSermons();
+      if (available.length <= 1) {
+        // Single database sermon - replay from start
+        set({ positionSec: 0, isPlaying: true });
+        return;
+      }
+      const currIdx = available.findIndex((s) => s.id === currentSermon.id);
+      const nextSermon = available[(currIdx + 1) % available.length];
       const enrichedNext: Sermon = {
         ...nextSermon,
         isDownloaded: !!downloadedMap[nextSermon.id],
@@ -196,7 +227,7 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
         isPlaying: true,
         positionSec: 0,
         durationSec: (nextSermon.durationMinutes || 45) * 60,
-        queue: mockSermons.filter((s) => s.id !== nextSermon.id),
+        queue: available.filter((s) => s.id !== nextSermon.id),
       });
     }
   },
@@ -221,9 +252,14 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
         queue: [currentSermon, ...queue.slice(0, queue.length - 1)],
       });
     } else {
-      const currIdx = mockSermons.findIndex((s) => s.id === currentSermon.id);
-      const prevIdx = (currIdx - 1 + mockSermons.length) % mockSermons.length;
-      const prevSermon = mockSermons[prevIdx];
+      const available = getAvailableSermons();
+      if (available.length <= 1) {
+        set({ positionSec: 0, isPlaying: true });
+        return;
+      }
+      const currIdx = available.findIndex((s) => s.id === currentSermon.id);
+      const prevIdx = (currIdx - 1 + available.length) % available.length;
+      const prevSermon = available[prevIdx];
       const enrichedPrev: Sermon = {
         ...prevSermon,
         isDownloaded: !!downloadedMap[prevSermon.id],
@@ -234,7 +270,7 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
         isPlaying: true,
         positionSec: 0,
         durationSec: (prevSermon.durationMinutes || 45) * 60,
-        queue: mockSermons.filter((s) => s.id !== prevSermon.id),
+        queue: available.filter((s) => s.id !== prevSermon.id),
       });
     }
   },
@@ -274,7 +310,7 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
     triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
     const sermon =
       typeof sermonOrId === 'string'
-        ? mockSermons.find((s) => s.id === sermonOrId) || get().currentSermon
+        ? getAvailableSermons().find((s) => s.id === sermonOrId) || get().currentSermon
         : sermonOrId;
     const { downloadedMap, currentSermon, downloadingIds } = get();
     const isCurrentlyDownloaded = !!downloadedMap[sermon.id];

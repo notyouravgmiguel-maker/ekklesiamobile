@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,10 +10,10 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Search, Play, Bookmark, ArrowDownToLine, Check, Filter } from 'lucide-react-native';
+import { Search, Play, Check } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
-import { mockSermons } from '../../mock/sermons';
 import { useAudioPlayerStore } from '../../store/useAudioPlayerStore';
+import { useLiveSermonsStore } from '../../store/liveStores';
 
 const SERIES_TABS = ['All', 'Saved / Offline', 'Divine Alignment', 'Unshakable', 'Faith Over Fear', 'Covenant Life'];
 
@@ -21,12 +21,17 @@ export default function SermonsScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
   const { playSermon, currentSermon, isDownloaded } = useAudioPlayerStore();
+  const { sermons, fetchSermons } = useLiveSermonsStore();
+
+  useEffect(() => {
+    fetchSermons();
+  }, [fetchSermons]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSeries, setSelectedSeries] = useState('All');
 
   const filteredSermons = useMemo(() => {
-    return mockSermons.filter((s) => {
+    return sermons.filter((s) => {
       const matchesSearch =
         s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         s.preacher.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -39,9 +44,9 @@ export default function SermonsScreen() {
           : s.series.toLowerCase() === selectedSeries.toLowerCase();
       return matchesSearch && matchesSeries;
     });
-  }, [searchQuery, selectedSeries, isDownloaded]);
+  }, [sermons, searchQuery, selectedSeries, isDownloaded]);
 
-  const featured = mockSermons[0];
+  const featured = sermons[0] || null;
 
   const handleOpenPlayer = (sermon: typeof featured) => {
     playSermon(sermon);
@@ -112,7 +117,7 @@ export default function SermonsScreen() {
         </ScrollView>
 
         {/* Featured Sermon Hero */}
-        {selectedSeries === 'All' && searchQuery.trim() === '' && (
+        {selectedSeries === 'All' && searchQuery.trim() === '' && featured && (
           <TouchableOpacity
             style={styles.featuredCard}
             onPress={() => handleOpenPlayer(featured)}

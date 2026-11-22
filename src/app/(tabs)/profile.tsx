@@ -22,9 +22,11 @@ import {
   X,
   Check,
   UserCheck,
+  BookMarked,
 } from 'lucide-react-native';
 import { useAuthStore, MOCK_ACCOUNTS } from '../../store/useAuthStore';
 import { useAppTheme } from '../../theme/ThemeContext';
+import { useLiveDevotionStore, useChurchSettingsStore } from '../../store/liveStores';
 import { MemberIdCard } from '../../components/cards/MemberIdCard';
 import { BrandFooter } from '../../components/common/BrandFooter';
 import { Modal } from 'react-native';
@@ -33,9 +35,16 @@ export default function ProfileScreen() {
   const router = useRouter();
   const { colors } = useAppTheme();
   const { user, quickLoginAs, logout } = useAuthStore();
+  const { devotion, fetchTodayDevotion } = useLiveDevotionStore();
+  const { settings, fetchSettings } = useChurchSettingsStore();
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
   const [showSwitchModal, setShowSwitchModal] = React.useState(false);
+
+  React.useEffect(() => {
+    fetchTodayDevotion();
+    fetchSettings();
+  }, []);
 
   const handleSelectAccount = (key: 'grace' | 'pastor' | 'visitor') => {
     quickLoginAs(key);
@@ -104,8 +113,50 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* Daily Devotion Card */}
+        <TouchableOpacity
+          style={[styles.devotionBanner, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}
+          onPress={() => router.push('/devotion' as any)}
+          activeOpacity={0.88}
+        >
+          <View style={styles.devotionBannerLeft}>
+            <View style={[styles.devotionIconBox, { backgroundColor: 'rgba(197,155,39,0.15)' }]}>
+              <BookMarked size={20} color={colors.goldDark} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                <Text style={[styles.devotionTag, { color: colors.goldDark }]}>DAILY DEVOTION</Text>
+                <View style={[styles.devotionAiPill, { backgroundColor: colors.burgundyLight }]}>
+                  <Text style={[styles.devotionAiText, { color: colors.burgundy }]}>Today's Word</Text>
+                </View>
+              </View>
+              <Text style={[styles.devotionCardTitle, { color: colors.textPrimary }]} numberOfLines={1}>
+                {devotion?.title || 'Walking in Supernatural Favor'}
+              </Text>
+              <Text style={[styles.devotionCardSub, { color: colors.textSecondary }]}>
+                {devotion?.scriptureRef || 'Psalm 5:12'} • Tap to read today's word & prayer
+              </Text>
+            </View>
+          </View>
+          <ChevronRight size={18} color={colors.textTertiary} />
+        </TouchableOpacity>
+
         {/* Menu Navigation List */}
         <View style={[styles.menuContainer, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}>
+          <TouchableOpacity
+            style={[styles.menuItem, { borderBottomColor: colors.borderSubdued }]}
+            onPress={() => router.push('/devotion' as any)}
+            activeOpacity={0.7}
+          >
+            <View style={styles.menuLeft}>
+              <View style={[styles.iconCircle, { backgroundColor: 'rgba(197,155,39,0.15)' }]}>
+                <BookMarked size={18} color={colors.goldDark} />
+              </View>
+              <Text style={[styles.menuText, { color: colors.textPrimary }]}>Daily Devotion & Prayer</Text>
+            </View>
+            <ChevronRight size={18} color={colors.textTertiary} />
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={[styles.menuItem, { borderBottomColor: colors.borderSubdued }]}
             onPress={() => router.push('/family')}
@@ -337,6 +388,57 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginTop: 3,
     fontWeight: '500',
+  },
+  devotionBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  devotionBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+    marginRight: 8,
+  },
+  devotionIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  devotionTag: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  devotionAiPill: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  devotionAiText: {
+    fontSize: 9,
+    fontWeight: '700',
+  },
+  devotionCardTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 18,
+  },
+  devotionCardSub: {
+    fontSize: 11,
+    marginTop: 2,
   },
   menuContainer: {
     borderRadius: 20,

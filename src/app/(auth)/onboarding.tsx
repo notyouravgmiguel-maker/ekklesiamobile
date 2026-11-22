@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -28,6 +28,7 @@ import {
 import { useAppTheme } from '../../theme/ThemeContext';
 import { useAuthStore } from '../../store/useAuthStore';
 import { BrandFooter } from '../../components/common/BrandFooter';
+import { fetchChurchSettings } from '../../services/endpoints';
 
 interface OnboardingSlide {
   id: string;
@@ -71,19 +72,12 @@ const SLIDES: OnboardingSlide[] = [
     title: 'Belong & Connect',
     subtitle: 'You have a home in God’s family',
     description:
-      'Fast QR service check-in, personalized digital member IDs, fellowship groups near home, and an AI-powered Scripture companion for daily prayer.',
+      'Fast QR service check-in, personalized digital member IDs, fellowship groups near home, and an interactive Scripture companion for daily prayer.',
     icon: Users,
     image:
       'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=800&auto=format&fit=crop&q=80',
-    highlightText: 'Digital Member ID & AI Companion',
+    highlightText: 'Digital Member ID & Daily Devotions',
   },
-];
-
-const CAMPUSES = [
-  { name: 'Ekklesia Lagos Main Campus (Lekki)', city: 'Lekki Phase 1, Lagos' },
-  { name: 'Ekklesia Ikeja Campus', city: 'GRA Ikeja, Lagos' },
-  { name: 'Ekklesia Abuja Central Campus', city: 'Maitama, Abuja' },
-  { name: 'Ekklesia Online Global Campus', city: 'Global Livestream & Fellowship' },
 ];
 
 export default function OnboardingScreen() {
@@ -93,8 +87,27 @@ export default function OnboardingScreen() {
   const { width } = useWindowDimensions();
   const isTablet = width >= 768;
 
+  const [churchName, setChurchName] = useState('Christ Chapel');
+  const [churchLogo, setChurchLogo] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchChurchSettings()
+      .then((s) => {
+        if (s?.churchName) setChurchName(s.churchName);
+        if (s?.logoUrl) setChurchLogo(s.logoUrl);
+      })
+      .catch(() => {});
+  }, []);
+
+  const campuses = [
+    { name: `${churchName} Lagos Main Campus (Lekki)`, city: 'Lekki Phase 1, Lagos' },
+    { name: `${churchName} Ikeja Campus`, city: 'GRA Ikeja, Lagos' },
+    { name: `${churchName} Abuja Central Campus`, city: 'Maitama, Abuja' },
+    { name: `${churchName} Online Global Campus`, city: 'Global Livestream & Fellowship' },
+  ];
+
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedCampus, setSelectedCampus] = useState(CAMPUSES[0].name);
+  const [selectedCampus, setSelectedCampus] = useState(campuses[0].name);
   const [showCampusModal, setShowCampusModal] = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
@@ -136,12 +149,20 @@ export default function OnboardingScreen() {
         ]}
       >
         <View style={styles.brandRow}>
-          <View style={[styles.brandIconBox, { backgroundColor: colors.burgundyLight }]}>
-            <Church size={18} color={colors.burgundy} />
-          </View>
+          {churchLogo ? (
+            <Image
+              source={{ uri: churchLogo }}
+              style={styles.churchBrandLogo}
+              resizeMode="contain"
+            />
+          ) : (
+            <View style={[styles.brandIconBox, { backgroundColor: colors.burgundyLight }]}>
+              <Church size={18} color={colors.burgundy} />
+            </View>
+          )}
           <View>
-            <Text style={[styles.brandText, { color: colors.burgundy }]}>EKKLESIA</Text>
-            <Text style={[styles.brandTagline, { color: colors.textTertiary }]}>CHURCH APP</Text>
+            <Text style={[styles.brandText, { color: colors.burgundy }]}>{churchName.toUpperCase()}</Text>
+            <Text style={[styles.brandTagline, { color: colors.textTertiary }]}>CHURCH COMMUNITY</Text>
           </View>
         </View>
 
@@ -313,7 +334,7 @@ export default function OnboardingScreen() {
             </View>
 
             <View style={styles.campusList}>
-              {CAMPUSES.map((c) => {
+              {campuses.map((c) => {
                 const isSelected = selectedCampus === c.name;
                 return (
                   <TouchableOpacity
@@ -371,6 +392,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  churchBrandLogo: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
   },
   brandIconBox: {
     width: 34,
