@@ -36,7 +36,7 @@ export function resolveApiBaseUrl(): string {
   }
 
   // 4. Fallback to current LAN IP
-  return 'http://192.168.0.101/church_project/api';
+  return 'http://192.168.0.100/church_project/api';
 }
 
 export const API_BASE_URL = resolveApiBaseUrl();

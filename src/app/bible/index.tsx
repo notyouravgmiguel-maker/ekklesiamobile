@@ -49,6 +49,7 @@ import {
   BIBLE_TRANSLATIONS,
   READING_PLANS,
   HIGHLIGHT_PALETTES,
+  TOPICAL_SCRIPTURES,
   getChapterVerses,
   BookInfo,
 } from '../../mock/bible';
@@ -380,7 +381,6 @@ export default function BibleScreen() {
     setSelectedChapter(ch);
     setChapterModalVisible(false);
     saveReaderSettings({ lastReadBook: selectedBook, lastReadChapter: ch });
-    setTimeout(() => setIsLoadingContent(false), 300);
   };
 
   const handleVerseTap = (v: { verseNumber: number; text: string }) => {
@@ -527,34 +527,106 @@ export default function BibleScreen() {
   };
 
   // Instant Scripture Search
-  const handleSearch = (q: string) => {
+  const handleSearch = async (q: string) => {
     setSearchQuery(q);
     if (!q.trim() || q.length < 2) {
       setSearchResults([]);
       return;
     }
-    const query = q.toLowerCase();
+    const query = q.toLowerCase().trim();
     const hits: any[] = [];
+    const seen = new Set<string>();
 
-    // Search common verses
+    // 1. Direct Book Match (e.g. typing "genesis", "romans", "john")
+    const matchedBook = ALL_BIBLE_BOOKS.find(
+      (b) => b.name.toLowerCase().startsWith(query) || b.name.toLowerCase() === query
+    );
+    if (matchedBook) {
+      hits.push({
+        ref: `${matchedBook.name} (Entire Book)`,
+        text: `Open the book of ${matchedBook.name} (${matchedBook.chapters} chapters) in the ${matchedBook.testament} Testament.`,
+        book: matchedBook.name,
+        ch: 1,
+        verse: 1,
+        isBookJump: true,
+      });
+      seen.add(`${matchedBook.name}-1-1`);
+    }
+
+    // 2. Search Topics (e.g. "peace", "faith", "love", "healing", "strength", "grace")
+    for (const [topic, versesList] of Object.entries(TOPICAL_SCRIPTURES)) {
+      if (topic.toLowerCase().includes(query) || query.includes(topic.toLowerCase())) {
+        for (const v of versesList) {
+          const key = `${v.book}-${v.ch}-${v.verse}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            hits.push({
+              ref: v.ref,
+              text: v.text,
+              book: v.book,
+              ch: v.ch,
+              verse: v.verse,
+            });
+          }
+        }
+      }
+    }
+
+    // 3. Search common passages and memory verses
     const sampleSearchPool = [
-      { ref: 'John 3:16', text: 'For God so loved the world that He gave His one and only Son...', book: 'John', ch: 3 },
-      { ref: 'Romans 8:28', text: 'We know that all things work together for good for those who love God...', book: 'Romans', ch: 8 },
-      { ref: 'Psalms 23:1', text: 'Yahweh is my shepherd: I shall lack nothing. He makes me lie down in green pastures...', book: 'Psalms', ch: 23 },
-      { ref: 'Philippians 4:6', text: 'Don’t be anxious about anything, but in everything by prayer and petition with thanksgiving...', book: 'Philippians', ch: 4 },
-      { ref: 'Philippians 4:13', text: 'I can do all things through Christ who strengthens me.', book: 'Philippians', ch: 4 },
-      { ref: 'Proverbs 3:5-6', text: 'Trust in Yahweh with all your heart, and don’t lean on your own understanding...', book: 'Proverbs', ch: 3 },
-      { ref: 'Isaiah 40:31', text: 'Those who wait for Yahweh will renew their strength; they will mount up with wings like eagles...', book: 'Isaiah', ch: 40 },
-      { ref: '1 Corinthians 13:4', text: 'Love is patient and is kind; love doesn’t envy. Love doesn’t brag, is not proud...', book: '1 Corinthians', ch: 13 },
-      { ref: 'Matthew 5:14', text: 'You are the light of the world. A city located on a hill cannot be hidden...', book: 'Matthew', ch: 5 },
-      { ref: 'Hebrews 11:1', text: 'Now faith is assurance of things hoped for, proof of things not seen...', book: 'Hebrews', ch: 11 },
+      { ref: 'John 3:16', text: 'For God so loved the world that He gave His one and only Son, that whoever believes in Him should not perish but have eternal life.', book: 'John', ch: 3, verse: 16 },
+      { ref: 'Romans 8:28', text: 'We know that all things work together for good for those who love God, to those who are called according to His purpose.', book: 'Romans', ch: 8, verse: 28 },
+      { ref: 'Romans 8:1', text: 'There is therefore now no condemnation to those who are in Christ Jesus.', book: 'Romans', ch: 8, verse: 1 },
+      { ref: 'Romans 8:31', text: 'What then shall we say about these things? If God is for us, who can be against us?', book: 'Romans', ch: 8, verse: 31 },
+      { ref: 'Romans 8:37', text: 'No, in all these things we are more than conquerors through him who loved us.', book: 'Romans', ch: 8, verse: 37 },
+      { ref: 'Psalms 23:1', text: 'Yahweh is my shepherd: I shall lack nothing. He makes me lie down in green pastures.', book: 'Psalms', ch: 23, verse: 1 },
+      { ref: 'Psalms 91:1-2', text: 'He who dwells in the secret place of the Most High will rest in the shadow of the Almighty.', book: 'Psalms', ch: 91, verse: 1 },
+      { ref: 'Psalms 121:1-2', text: 'I will lift up my eyes to the hills. Where does my help come from? My help comes from Yahweh, who made heaven and earth.', book: 'Psalms', ch: 121, verse: 1 },
+      { ref: 'Proverbs 3:5-6', text: 'Trust in Yahweh with all your heart, and don’t lean on your own understanding. In all your ways acknowledge him, and he will make your paths straight.', book: 'Proverbs', ch: 3, verse: 5 },
+      { ref: 'Philippians 4:6-7', text: 'Don’t be anxious about anything, but in everything by prayer and petition with thanksgiving, let your requests be made known to God.', book: 'Philippians', ch: 4, verse: 6 },
+      { ref: 'Philippians 4:13', text: 'I can do all things through Christ who strengthens me.', book: 'Philippians', ch: 4, verse: 13 },
+      { ref: 'Philippians 4:19', text: 'My God will supply every need of yours according to his riches in glory in Christ Jesus.', book: 'Philippians', ch: 4, verse: 19 },
+      { ref: 'Isaiah 40:31', text: 'Those who wait for Yahweh will renew their strength; they will mount up with wings like eagles.', book: 'Isaiah', ch: 40, verse: 31 },
+      { ref: 'Isaiah 53:5', text: 'He was pierced for our transgressions. He was crushed for our iniquities. The punishment that brought our peace was on him; and by his wounds we are healed.', book: 'Isaiah', ch: 53, verse: 5 },
+      { ref: '1 Corinthians 13:4', text: 'Love is patient and is kind; love doesn’t envy. Love doesn’t brag, is not proud.', book: '1 Corinthians', ch: 13, verse: 4 },
+      { ref: '1 Corinthians 13:13', text: 'Now faith, hope, and love remain—these three. The greatest of these is love.', book: '1 Corinthians', ch: 13, verse: 13 },
+      { ref: 'Matthew 5:14', text: 'You are the light of the world. A city located on a hill cannot be hidden.', book: 'Matthew', ch: 5, verse: 14 },
+      { ref: 'Matthew 6:33', text: 'Seek first God’s Kingdom and his righteousness; and all these things will be given to you as well.', book: 'Matthew', ch: 6, verse: 33 },
+      { ref: 'Matthew 7:7', text: 'Ask, and it will be given you. Seek, and you will find. Knock, and it will be opened for you.', book: 'Matthew', ch: 7, verse: 7 },
+      { ref: 'Hebrews 11:1', text: 'Now faith is assurance of things hoped for, proof of things not seen.', book: 'Hebrews', ch: 11, verse: 1 },
+      { ref: 'John 14:6', text: 'Jesus said to him, "I am the way, the truth, and the life. No one comes to the Father, except through me."', book: 'John', ch: 14, verse: 6 },
+      { ref: 'John 14:27', text: 'Peace I leave with you. My peace I give to you; not as the world gives, give I to you. Don’t let your heart be troubled.', book: 'John', ch: 14, verse: 27 },
+      { ref: 'Galatians 5:22-23', text: 'The fruit of the Spirit is love, joy, peace, patience, kindness, goodness, faithfulness, gentleness, and self-control.', book: 'Galatians', ch: 5, verse: 22 },
+      { ref: 'Ephesians 6:10-11', text: 'Be strong in the Lord, and in the strength of his might. Put on the whole armor of God.', book: 'Ephesians', ch: 6, verse: 10 },
+      { ref: 'James 1:5', text: 'If any of you lacks wisdom, let him ask of God, who gives to all liberally and without reproach.', book: 'James', ch: 1, verse: 5 },
+      { ref: 'Revelation 21:4', text: 'He will wipe away every tear from their eyes. Death will be no more; neither will there be mourning, nor crying, nor pain, any more.', book: 'Revelation', ch: 21, verse: 4 },
     ];
 
     sampleSearchPool.forEach((item) => {
-      if (item.text.toLowerCase().includes(query) || item.ref.toLowerCase().includes(query)) {
+      const key = `${item.book}-${item.ch}-${item.verse}`;
+      if (!seen.has(key) && (item.text.toLowerCase().includes(query) || item.ref.toLowerCase().includes(query))) {
+        seen.add(key);
         hits.push(item);
       }
     });
+
+    // 4. Search SQLite / cached indexed verses
+    try {
+      const extraHits = await sqliteBible.searchScripture(query, 12);
+      extraHits.forEach((eh) => {
+        const key = `${eh.book}-${eh.chapter}-${eh.verse}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          hits.push({
+            ref: `${eh.book} ${eh.chapter}:${eh.verse}`,
+            text: eh.text,
+            book: eh.book,
+            ch: eh.chapter,
+            verse: eh.verse,
+          });
+        }
+      });
+    } catch {}
 
     setSearchResults(hits);
   };
@@ -924,6 +996,9 @@ export default function BibleScreen() {
                   onPress={() => {
                     setSelectedBook(item.book);
                     setSelectedChapter(item.ch);
+                    if (item.verse) {
+                      setFocusVerseNum(item.verse);
+                    }
                     setActiveTab('read');
                   }}
                   activeOpacity={0.8}

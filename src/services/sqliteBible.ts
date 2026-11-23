@@ -136,9 +136,9 @@ class SQLiteBibleService {
     // 4. Fetch real chapter from public Bible API (bible-api.com)
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 6000);
+      const timeoutId = setTimeout(() => controller.abort(), 7000);
 
-      const formattedBook = encodeURIComponent(book);
+      const formattedBook = encodeURIComponent(book.trim()).replace(/%20/g, '+');
       const url = `https://bible-api.com/${formattedBook}+${chapter}?translation=${transForApi}`;
       const res = await fetch(url, { signal: controller.signal });
       clearTimeout(timeoutId);
@@ -190,21 +190,63 @@ class SQLiteBibleService {
     }
   }
 
-  async searchScripture(query: string, limit = 20): Promise<{ book: string; chapter: number; verse: number; text: string }[]> {
+  async searchScripture(query: string, limit = 25): Promise<{ book: string; chapter: number; verse: number; text: string }[]> {
     await this.initDatabase();
+    const cleanQ = query.trim().toLowerCase();
+    if (!cleanQ || cleanQ.length < 2) return [];
+
+    const hits: { book: string; chapter: number; verse: number; text: string }[] = [];
+    const seen = new Set<string>();
+
+    // 1. Search native SQLite if available
     if (this.db && Platform.OS !== 'web') {
       try {
         const results: any[] = await this.db.getAllAsync(
           'SELECT book, chapter, verse, text FROM verses WHERE text LIKE ? LIMIT ?',
-          `%${query}%`,
+          `%${cleanQ}%`,
           limit
         );
-        return results;
+        if (results && results.length > 0) {
+          for (const r of results) {
+            const key = `${r.book}-${r.chapter}-${r.verse}`;
+            seen.add(key);
+            hits.push({
+              book: r.book,
+              chapter: r.chapter,
+              verse: r.verse,
+              text: r.text,
+            });
+          }
+        }
       } catch {
-        return [];
+        // Fallback to bundled chapters
       }
     }
-    return [];
+
+    // 2. Search bundled chapters in memory
+    for (const [key, verses] of Object.entries(MOCK_BIBLE_CHAPTERS)) {
+      const parts = key.split('-');
+      const book = parts.slice(0, parts.length - 1).join('-');
+      const chapter = parseInt(parts[parts.length - 1], 10);
+
+      for (const v of verses) {
+        if (v.text.toLowerCase().includes(cleanQ)) {
+          const hitKey = `${book}-${chapter}-${v.verseNumber}`;
+          if (!seen.has(hitKey)) {
+            seen.add(hitKey);
+            hits.push({
+              book,
+              chapter,
+              verse: v.verseNumber,
+              text: v.text,
+            });
+            if (hits.length >= limit) return hits;
+          }
+        }
+      }
+    }
+
+    return hits;
   }
 
   async recordChapterRead(dateStr: string): Promise<number> {

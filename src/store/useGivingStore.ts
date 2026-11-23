@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { GivingFund, GivingTransaction, RecurringGift } from '../types';
 import { mockTransactions, mockRecurringGifts } from '../mock/giving';
+import * as api from '../services/endpoints';
 
 interface GivingState {
   selectedFund: GivingFund;
@@ -65,6 +66,16 @@ export const useGivingStore = create<GivingState>((set, get) => ({
       transactions: [newTx, ...state.transactions],
       isProcessingPayment: false,
     }));
+
+    // Sync transaction to church MySQL database in background
+    api.submitGiving({
+      amount: details.amount,
+      category: details.fund,
+      paymentMethod: details.paymentMethod,
+      donorName: details.donorName,
+    }).catch((err) => {
+      console.warn('[useGivingStore] Could not sync giving to backend MySQL:', err?.message);
+    });
 
     return newTx;
   },
