@@ -133,7 +133,7 @@ export default function SermonsScreen() {
             <View style={styles.featuredBottom}>
               <Text style={styles.featuredTitle}>{featured.title}</Text>
               <Text style={styles.featuredPreacher}>
-                {featured.preacher} • {featured.durationMinutes} min
+                {featured.preacher}{featured.durationMinutes > 0 ? ` • ${featured.durationMinutes} min` : ''}
               </Text>
               <View style={styles.featuredPlayRow}>
                 <View style={styles.featuredPlayCircle}>
@@ -184,7 +184,7 @@ export default function SermonsScreen() {
                       {sermon.preacher}
                     </Text>
                     <Text style={[styles.sermonMeta, { color: colors.textTertiary }]}>
-                      {sermon.date} • {sermon.durationMinutes} min
+                      {sermon.date}{sermon.durationMinutes > 0 ? ` • ${sermon.durationMinutes} min` : ''}
                     </Text>
                   </View>
 

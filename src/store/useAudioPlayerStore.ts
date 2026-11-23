@@ -143,7 +143,7 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
       currentSermon: enriched,
       isPlaying: true,
       positionSec: sermon.playProgressSeconds || 0,
-      durationSec: (sermon.durationMinutes || 45) * 60,
+      durationSec: sermon.durationSeconds || (sermon.durationMinutes ? sermon.durationMinutes * 60 : 180),
       isMiniPlayerVisible: true,
       queue: otherSermons,
     });

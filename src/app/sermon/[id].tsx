@@ -855,7 +855,7 @@ export default function SermonPlayerScreen() {
                     {item.title}
                   </Text>
                   <Text style={[styles.queueItemSub, { color: colors.textSecondary }]}>
-                    {item.preacher} • {item.durationMinutes} min
+                    {item.preacher}{item.durationMinutes > 0 ? ` • ${item.durationMinutes} min` : ''}
                   </Text>
                 </TouchableOpacity>
               ))}

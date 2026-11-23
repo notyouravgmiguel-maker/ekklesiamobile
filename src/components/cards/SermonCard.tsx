@@ -48,7 +48,7 @@ export const SermonCard: React.FC<SermonCardProps> = ({ sermon, compact = false 
           {sermon.title}
         </Text>
         <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-          {sermon.preacher} • {sermon.durationMinutes} min
+          {sermon.preacher}{sermon.durationMinutes > 0 ? ` • ${sermon.durationMinutes} min` : ''}
         </Text>
       </View>
 

@@ -32,6 +32,7 @@ export interface Sermon {
   preacher: string;
   date: string;
   durationMinutes: number;
+  durationSeconds?: number;
   series: string;
   scripture: string;
   audioUrl: string;
