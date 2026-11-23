@@ -28,6 +28,7 @@ export const useLiveSermonsStore = create<LiveSermonsState>((set, get) => ({
 
   fetchSermons: async (force = false) => {
     if (get().isLoading) return;
+    if (!force && !get().usingFallback && get().sermons.length > 0) return;
     set({ isLoading: true, error: null });
 
     try {
@@ -71,6 +72,7 @@ export const useLiveEventsStore = create<LiveEventsState>((set, get) => ({
 
   fetchEvents: async (force = false) => {
     if (get().isLoading) return;
+    if (!force && !get().usingFallback && get().events.length > 0) return;
     set({ isLoading: true, error: null });
 
     try {

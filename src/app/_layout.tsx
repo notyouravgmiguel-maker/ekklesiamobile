@@ -33,10 +33,10 @@ function RootContent() {
     // Initial Live Notification Sync
     useNotificationStore.getState().fetchLiveAnnouncements();
 
-    // Background Polling Worker (Every 5 seconds) for real-time desktop & phone popups
+    // Background Polling Worker (Every 30 seconds) for real-time announcements
     const pollInterval = setInterval(() => {
       useNotificationStore.getState().fetchLiveAnnouncements();
-    }, 5000);
+    }, 30000);
 
     return () => clearInterval(pollInterval);
   }, [(user as any)?.id]);
