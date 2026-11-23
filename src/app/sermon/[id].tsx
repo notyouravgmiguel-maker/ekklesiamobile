@@ -44,6 +44,7 @@ import { useAudioPlayerStore } from '../../store/useAudioPlayerStore';
 import { useJournalStore } from '../../store/useJournalStore';
 import { useAppTheme } from '../../theme/ThemeContext';
 import { useLiveSermonsStore } from '../../store/liveStores';
+import { fetchSermonById } from '../../services/endpoints';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
 
@@ -95,6 +96,14 @@ export default function SermonPlayerScreen() {
       const match = liveSermons.find((s) => s.id === id);
       if (match) {
         playSermon(match);
+      } else {
+        fetchSermonById(String(id))
+          .then((fetched) => {
+            if (fetched) {
+              playSermon(fetched);
+            }
+          })
+          .catch(() => {});
       }
     }
   }, [id]);

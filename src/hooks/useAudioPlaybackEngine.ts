@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { useAudioPlayerStore } from '../store/useAudioPlayerStore';
+import { resolveMediaUrl } from '../services/endpoints';
 
 export function useAudioPlaybackEngine() {
   const currentSermon = useAudioPlayerStore((s) => s.currentSermon);
@@ -36,13 +37,27 @@ export function useAudioPlaybackEngine() {
     initPersistedData();
   }, [initPersistedData]);
 
-  const sourceUri =
+  const rawSource =
     downloadedMap[currentSermon.id]?.localUri ||
     currentSermon.audioUrl ||
     currentSermon.audioAsset;
 
+  const sourceUri = typeof rawSource === 'string' ? resolveMediaUrl(rawSource) : rawSource;
+
   // Create / recreate the real audio player when the sermon or source changes
   useEffect(() => {
+    if (!sourceUri) {
+      if (playerRef.current) {
+        try {
+          playerRef.current.pause();
+          if (typeof playerRef.current.remove === 'function') playerRef.current.remove();
+          else if (typeof playerRef.current.release === 'function') playerRef.current.release();
+        } catch {}
+        playerRef.current = null;
+      }
+      return;
+    }
+
     let player: any = null;
     try {
       player = createAudioPlayer(sourceUri as any, {
@@ -56,10 +71,28 @@ export function useAudioPlaybackEngine() {
     playerRef.current = player;
     lastReportedSecRef.current = 0;
 
+    // Apply speed, volume, and mute settings to the new player
+    try {
+      if (typeof player.setPlaybackRate === 'function') {
+        player.setPlaybackRate(speed);
+      }
+      player.muted = isMuted;
+      player.volume = isMuted ? 0 : Math.min(1, Math.max(0, volume / 100));
+    } catch {}
+
     // Resume from stored position (e.g. sermon progress)
     const resumeAt = Math.max(0, Math.round(positionSec));
-    if (resumeAt > 0) {
+    if (resumeAt > 0 && typeof player.seekTo === 'function') {
       player.seekTo(resumeAt).catch(() => {});
+    }
+
+    // Immediately start playback if store is in playing state
+    if (isPlaying && typeof player.play === 'function') {
+      try {
+        player.play();
+      } catch (err) {
+        console.warn('Audio initial play notice:', err);
+      }
     }
 
     // Set lock screen controls & persistent metadata for background playback
@@ -69,7 +102,7 @@ export function useAudioPlaybackEngine() {
           title: currentSermon.title || 'Church Sermon',
           artist: currentSermon.preacher || 'Christ Chapel',
           album: currentSermon.series || 'Sermons & Podcasts',
-          artworkUrl: currentSermon.thumbnailUrl || undefined,
+          artworkUrl: resolveMediaUrl(currentSermon.thumbnailUrl) || undefined,
         });
       } catch (err) {
         console.warn('setActiveForLockScreen notice:', err);
@@ -98,7 +131,11 @@ export function useAudioPlaybackEngine() {
       subscription?.remove?.();
       try {
         player.pause();
-        player.release();
+        if (typeof player.remove === 'function') {
+          player.remove();
+        } else if (typeof player.release === 'function') {
+          player.release();
+        }
       } catch {}
       if (playerRef.current === player) playerRef.current = null;
     };
@@ -125,7 +162,10 @@ export function useAudioPlaybackEngine() {
     const player = playerRef.current;
     if (!player) return;
     try {
-      player.setPlaybackRate?.(speed);
+      if (typeof player.setPlaybackRate === 'function') {
+        player.setPlaybackRate(speed);
+      }
+      player.muted = isMuted;
       player.volume = isMuted ? 0 : Math.min(1, Math.max(0, volume / 100));
     } catch {}
   }, [speed, volume, isMuted, currentSermon.id]);

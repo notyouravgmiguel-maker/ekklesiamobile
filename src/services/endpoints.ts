@@ -41,6 +41,42 @@ export function resolveApiBaseUrl(): string {
 
 export const API_BASE_URL = resolveApiBaseUrl();
 
+/**
+ * Resolves media URLs (audio/images) from PHP server so they are accessible
+ * whether running on Web (localhost) or Mobile device on LAN (192.168.x.x)
+ */
+export function resolveMediaUrl(url?: string | number | null): string {
+  if (!url) return '';
+  if (typeof url !== 'string') return '';
+  
+  const trimmed = url.trim();
+  if (!trimmed) return '';
+
+  if (trimmed.startsWith('file://')) {
+    return trimmed;
+  }
+
+  const base = resolveApiBaseUrl();
+  const originMatch = base.match(/^(https?:\/\/[^\/]+)/i);
+  const currentOrigin = originMatch ? originMatch[1] : 'http://192.168.0.100';
+
+  // If URL contains localhost or 127.0.0.1
+  if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(trimmed)) {
+    const isLocalWeb = typeof window !== 'undefined' && 
+      (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
+    if (!isLocalWeb) {
+      return trimmed.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, currentOrigin);
+    }
+    return trimmed;
+  }
+
+  if (trimmed.startsWith('/')) {
+    return `${currentOrigin}${trimmed}`;
+  }
+
+  return trimmed;
+}
+
 const DEFAULT_TIMEOUT_MS = 6000;
 
 interface ApiResponse<T> {
@@ -94,11 +130,21 @@ async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise
 // 1. Sermons
 // ==============================================================================
 export async function fetchSermons(): Promise<Sermon[]> {
-  return apiFetch<Sermon[]>('/sermons.php');
+  const list = await apiFetch<Sermon[]>('/sermons.php');
+  return list.map((s) => ({
+    ...s,
+    audioUrl: resolveMediaUrl(s.audioUrl),
+    thumbnailUrl: resolveMediaUrl(s.thumbnailUrl) || s.thumbnailUrl,
+  }));
 }
 
 export async function fetchSermonById(id: string): Promise<Sermon> {
-  return apiFetch<Sermon>(`/sermons.php?id=${encodeURIComponent(id)}`);
+  const s = await apiFetch<Sermon>(`/sermons.php?id=${encodeURIComponent(id)}`);
+  return {
+    ...s,
+    audioUrl: resolveMediaUrl(s.audioUrl),
+    thumbnailUrl: resolveMediaUrl(s.thumbnailUrl) || s.thumbnailUrl,
+  };
 }
 
 // ==============================================================================
