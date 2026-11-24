@@ -77,7 +77,7 @@ export function resolveMediaUrl(url?: string | number | null): string {
   return trimmed;
 }
 
-const DEFAULT_TIMEOUT_MS = 4000;
+const DEFAULT_TIMEOUT_MS = 8000;
 
 interface ApiResponse<T> {
   data?: T;

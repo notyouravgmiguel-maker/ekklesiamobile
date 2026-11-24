@@ -865,7 +865,11 @@ export default function BibleScreen() {
                     key={v.verseNumber}
                     activeOpacity={0.7}
                     onPress={() => handleVerseTap(v)}
-                    onLayout={(e) => { verseOffsetsRef.current[v.verseNumber] = e.nativeEvent.layout.y; }}
+                    onLayout={(e) => { 
+                      if (verseOffsetsRef && verseOffsetsRef.current) {
+                        verseOffsetsRef.current[v.verseNumber] = e.nativeEvent.layout.y; 
+                      }
+                    }}
                     style={[
                       styles.verseRow,
                       highlightColor && { backgroundColor: highlightColor, borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
