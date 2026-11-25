@@ -38,6 +38,11 @@ class AIService {
     } else if (clean.startsWith('```')) {
       clean = clean.replace(/^```\s*/, '').replace(/```\s*$/, '');
     }
+    const firstBrace = clean.indexOf('{');
+    const lastBrace = clean.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace > firstBrace) {
+      clean = clean.slice(firstBrace, lastBrace + 1);
+    }
     return clean.trim();
   }
 
@@ -111,13 +116,22 @@ Return JSON with keys: "thought" (string), "scriptures" (array of strings e.g. [
       });
 
       if (responseText) {
-        const parsed = JSON.parse(this.cleanJsonString(responseText));
-        if (parsed.thought) {
+        try {
+          const parsed = JSON.parse(this.cleanJsonString(responseText));
+          if (parsed.thought) {
+            return {
+              thought: parsed.thought,
+              scriptures: parsed.scriptures || ['John 14:27', 'Philippians 4:6-7'],
+              reflectionPrompt:
+                parsed.reflectionPrompt || 'How does this scripture inspire you today?',
+              source: 'live-ai',
+            };
+          }
+        } catch {
           return {
-            thought: parsed.thought,
-            scriptures: parsed.scriptures || ['John 14:27', 'Philippians 4:6-7'],
-            reflectionPrompt:
-              parsed.reflectionPrompt || 'How does this scripture inspire you today?',
+            thought: responseText.trim(),
+            scriptures: ['Psalm 119:105', 'Proverbs 3:5-6'],
+            reflectionPrompt: 'How does this truth guide your heart today?',
             source: 'live-ai',
           };
         }

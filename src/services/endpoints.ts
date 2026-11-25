@@ -87,15 +87,20 @@ interface ApiResponse<T> {
 /**
  * Robust fetch helper with timeout and standardized error unwrapping
  */
-async function apiFetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+async function apiFetch<T>(
+  endpoint: string,
+  options: RequestInit & { timeoutMs?: number } = {}
+): Promise<T> {
   const base = resolveApiBaseUrl();
   const url = `${base}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), DEFAULT_TIMEOUT_MS);
+  const timeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const timeoutId = setTimeout(() => controller.abort(), timeout);
 
   try {
+    const { timeoutMs: _omit, ...fetchOptions } = options;
     const response = await fetch(url, {
-      ...options,
+      ...fetchOptions,
       signal: controller.signal,
       headers: {
         'Accept': 'application/json',
@@ -240,6 +245,7 @@ export async function askAI(
 ): Promise<string> {
   const result = await apiFetch<{ response: string; model: string }>('/ai.php', {
     method: 'POST',
+    timeoutMs: 30000,
     body: JSON.stringify({
       prompt,
       system: options?.system,

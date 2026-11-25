@@ -852,7 +852,7 @@ export default function BibleScreen() {
               style={styles.versesBlock}
               onLayout={(e) => { versesBlockYRef.current = e.nativeEvent.layout.y; }}
             >
-              {verses.map((v) => {
+              {verses.map((v, idx) => {
                 const verseKey = `${selectedBook}-${selectedChapter}-${v.verseNumber}`;
                 const highlightColor = highlights[verseKey];
                 const isSaved = bookmarks.includes(verseKey);
@@ -862,7 +862,7 @@ export default function BibleScreen() {
 
                 return (
                   <TouchableOpacity
-                    key={v.verseNumber}
+                    key={`${selectedBook}-${selectedChapter}-${v.verseNumber}-${idx}`}
                     activeOpacity={0.7}
                     onPress={() => handleVerseTap(v)}
                     onLayout={(e) => { 

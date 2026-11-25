@@ -136,7 +136,7 @@ class SQLiteBibleService {
     // 4. Fetch real chapter from public Bible API (bible-api.com)
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 7000);
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       const formattedBook = encodeURIComponent(book.trim()).replace(/%20/g, '+');
       const url = `https://bible-api.com/${formattedBook}+${chapter}?translation=${transForApi}`;
