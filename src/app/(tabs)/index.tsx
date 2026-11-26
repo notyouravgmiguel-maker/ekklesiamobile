@@ -33,7 +33,6 @@ import { SermonCard } from '../../components/cards/SermonCard';
 import { EventCard } from '../../components/cards/EventCard';
 import { BrandFooter } from '../../components/common/BrandFooter';
 import { AiAssistantModal } from '../../components/ai/AiAssistantModal';
-import { DailyPrayerRhythmWidget } from '../../components/widgets/DailyPrayerRhythmWidget';
 import { AudioQuickResumeWidget } from '../../components/widgets/AudioQuickResumeWidget';
 
 export default function HomeScreen() {
@@ -282,12 +281,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* BEAUTIFUL HOME WIDGETS */}
-
-        {/* 1. Daily Spiritual Rhythm / Prayer Counter Widget */}
-        <DailyPrayerRhythmWidget />
-
-        {/* 3. Audio Quick-Resume Widget */}
+        {/* Audio Quick-Resume Widget */}
         <AudioQuickResumeWidget />
 
         {/* Latest Sermon Section */}
