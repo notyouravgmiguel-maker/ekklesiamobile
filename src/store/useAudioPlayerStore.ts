@@ -5,6 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { Platform } from 'react-native';
 import { Sermon } from '../types';
 import { useLiveSermonsStore } from './liveStores';
+import { resolveMediaUrl } from '../services/endpoints';
 
 const DEFAULT_DATABASE_SERMON: Sermon = {
   id: '1',
@@ -35,6 +36,8 @@ function getAvailableSermons(): Sermon[] {
 
 const DOWNLOADS_STORAGE_KEY = '@ekklesia_downloaded_sermons';
 const FAVORITES_STORAGE_KEY = '@ekklesia_favorite_sermons';
+const NOTES_STORAGE_KEY = '@ekklesia_sermon_notes';
+const PROGRESS_STORAGE_KEY = '@ekklesia_sermon_progress';
 
 interface DownloadedItem {
   sermonId: string;
@@ -113,15 +116,19 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
 
   initPersistedData: async () => {
     try {
-      const [savedDownloads, savedFavs] = await Promise.all([
+      const [savedDownloads, savedFavs, savedNotes] = await Promise.all([
         AsyncStorage.getItem(DOWNLOADS_STORAGE_KEY),
         AsyncStorage.getItem(FAVORITES_STORAGE_KEY),
+        AsyncStorage.getItem(NOTES_STORAGE_KEY),
       ]);
       if (savedDownloads) {
         set({ downloadedMap: JSON.parse(savedDownloads) });
       }
       if (savedFavs) {
         set({ favoriteIds: JSON.parse(savedFavs) });
+      }
+      if (savedNotes) {
+        set((state) => ({ userNotes: { ...state.userNotes, ...JSON.parse(savedNotes) } }));
       }
     } catch (e) {
       console.warn('Failed loading persisted audio data', e);
@@ -347,18 +354,24 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
 
     try {
       let savedUri: string | undefined = undefined;
+      const downloadUrl = resolveMediaUrl(sermon.audioUrl);
 
-      // On native, download the MP3 file to local document directory
-      // (bundled audio assets are already on-device, so no download needed)
       if (Platform.OS !== 'web' && !sermon.audioAsset) {
+        if (!downloadUrl) {
+          throw new Error('No sermon audio URL available to download.');
+        }
+        const targetFile = new File(Paths.document, `sermon-${sermon.id}.mp3`);
+        const downloaded = await File.downloadFileAsync(downloadUrl, targetFile, {
+          idempotent: true,
+        });
+        savedUri = downloaded.uri;
+      } else if (Platform.OS === 'web' && downloadUrl && typeof caches !== 'undefined') {
         try {
-          const targetFile = new File(Paths.document, `sermon-${sermon.id}.mp3`);
-          const downloaded = await File.downloadFileAsync(sermon.audioUrl, targetFile, {
-            idempotent: true,
-          });
-          savedUri = downloaded.uri;
-        } catch (downloadErr) {
-          console.warn('Direct file download error, marking state:', downloadErr);
+          const cache = await caches.open('ekklesia-sermons-v1');
+          await cache.add(downloadUrl);
+          savedUri = downloadUrl;
+        } catch {
+          savedUri = downloadUrl;
         }
       }
 
@@ -389,12 +402,14 @@ export const useAudioPlayerStore = create<AudioPlayerState>((set, get) => ({
   },
 
   saveNote: (sermonId: string, note: string) => {
-    set((state) => ({
-      userNotes: {
+    set((state) => {
+      const updatedNotes = {
         ...state.userNotes,
         [sermonId]: note,
-      },
-    }));
+      };
+      AsyncStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(updatedNotes)).catch(() => {});
+      return { userNotes: updatedNotes };
+    });
   },
 
   dismissMiniPlayer: () => {

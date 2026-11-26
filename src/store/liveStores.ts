@@ -23,6 +23,8 @@ interface LiveSermonsState {
   fetchSermons: (force?: boolean) => Promise<void>;
 }
 
+const SERMONS_CACHE_KEY = '@ekklesia_sermons_cache';
+
 export const useLiveSermonsStore = create<LiveSermonsState>((set, get) => ({
   sermons: mockSermons,
   isLoading: false,
@@ -34,22 +36,48 @@ export const useLiveSermonsStore = create<LiveSermonsState>((set, get) => ({
     if (!force && !get().usingFallback && get().sermons.length > 0) return;
     set({ isLoading: true, error: null });
 
+    // Load locally saved sermons first for instant offline availability
+    let cachedSermons: Sermon[] | null = null;
+    try {
+      const rawCache = await AsyncStorage.getItem(SERMONS_CACHE_KEY);
+      if (rawCache) {
+        const parsed = JSON.parse(rawCache);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          cachedSermons = parsed;
+          if (get().usingFallback) {
+            set({ sermons: parsed, usingFallback: false });
+          }
+        }
+      }
+    } catch {}
+
     try {
       const liveData = await api.fetchSermons();
       if (liveData && liveData.length > 0) {
+        await AsyncStorage.setItem(SERMONS_CACHE_KEY, JSON.stringify(liveData)).catch(() => {});
         set({ sermons: liveData, usingFallback: false, isLoading: false, error: null });
+      } else if (cachedSermons) {
+        set({ sermons: cachedSermons, usingFallback: false, isLoading: false, error: null });
       } else {
-        // Backend returned empty array - use mock data as fallback
         set({ sermons: mockSermons, usingFallback: true, isLoading: false, error: null });
       }
     } catch (err: any) {
-      console.warn('[LiveSermonsStore] Live fetch failed, using fallback mock data:', err.message);
-      set({
-        sermons: mockSermons,
-        usingFallback: true,
-        isLoading: false,
-        error: err.message || 'Could not connect to sermons server',
-      });
+      console.warn('[LiveSermonsStore] Live fetch failed, checking local storage cache:', err.message);
+      if (cachedSermons) {
+        set({
+          sermons: cachedSermons,
+          usingFallback: false,
+          isLoading: false,
+          error: null,
+        });
+      } else {
+        set({
+          sermons: mockSermons,
+          usingFallback: true,
+          isLoading: false,
+          error: err.message || 'Could not connect to sermons server',
+        });
+      }
     }
   },
 }));
