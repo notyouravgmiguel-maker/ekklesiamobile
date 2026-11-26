@@ -285,7 +285,7 @@ export default function BibleScreen() {
       lastReadChapter: selectedChapter,
       ...updates,
     };
-    AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings)).catch(() => {});
+    AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(nextSettings)).catch(() => { });
   };
 
   // Real Audio Narration via expo-speech
@@ -326,7 +326,7 @@ export default function BibleScreen() {
 
   const handleToggleAudio = () => {
     if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
     }
     if (isAudioPlaying) {
       stopNarration();
@@ -339,7 +339,7 @@ export default function BibleScreen() {
 
   const handleChangeSpeed = (newSpeed: number) => {
     if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     }
     setAudioSpeed(newSpeed);
     if (isAudioPlaying && readingVerseNum) {
@@ -404,7 +404,7 @@ export default function BibleScreen() {
       setHighlights(next);
       showToast('Verse highlighted');
     }
-    AsyncStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(next)).catch(() => {});
+    AsyncStorage.setItem(HIGHLIGHTS_KEY, JSON.stringify(next)).catch(() => { });
     setVerseActionsModalVisible(false);
   };
 
@@ -421,7 +421,7 @@ export default function BibleScreen() {
       setBookmarks(nextBookmarks);
       showToast('Verse bookmarked');
     }
-    AsyncStorage.setItem(BOOKMARKS_KEY, JSON.stringify(nextBookmarks)).catch(() => {});
+    AsyncStorage.setItem(BOOKMARKS_KEY, JSON.stringify(nextBookmarks)).catch(() => { });
     setVerseActionsModalVisible(false);
   };
 
@@ -438,7 +438,7 @@ export default function BibleScreen() {
       delete nextNotes[key];
       setVerseNotes(nextNotes);
     }
-    AsyncStorage.setItem(NOTES_KEY, JSON.stringify(nextNotes)).catch(() => {});
+    AsyncStorage.setItem(NOTES_KEY, JSON.stringify(nextNotes)).catch(() => { });
     setNoteModalVisible(false);
     setVerseActionsModalVisible(false);
   };
@@ -449,7 +449,7 @@ export default function BibleScreen() {
       await Share.share({
         message: `"${activeVerse.text}" — ${selectedBook} ${selectedChapter}:${activeVerse.number} (${selectedTranslation}) • via Ekklesia`,
       });
-    } catch {}
+    } catch { }
     setVerseActionsModalVisible(false);
   };
 
@@ -473,7 +473,7 @@ export default function BibleScreen() {
 
   const handleTogglePlanReading = async (planId: string, dayIndex: number) => {
     if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => { });
     }
     let wasMarkedDone = false;
     const updatedPlans = plans.map((p) => {
@@ -497,7 +497,7 @@ export default function BibleScreen() {
 
   const handleToggleChapterComplete = async () => {
     if (Platform.OS !== 'web') {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => { });
     }
     const key = `${selectedBook}-${selectedChapter}`;
     const nextSet = new Set(completedChapters);
@@ -523,7 +523,7 @@ export default function BibleScreen() {
         title: `${selectedBook} ${selectedChapter}:${activeVerse.number}`,
       });
       showToast('Verse quote shared!');
-    } catch {}
+    } catch { }
   };
 
   // Instant Scripture Search
@@ -626,7 +626,7 @@ export default function BibleScreen() {
           });
         }
       });
-    } catch {}
+    } catch { }
 
     setSearchResults(hits);
   };
@@ -865,9 +865,9 @@ export default function BibleScreen() {
                     key={`${selectedBook}-${selectedChapter}-${v.verseNumber}-${idx}`}
                     activeOpacity={0.7}
                     onPress={() => handleVerseTap(v)}
-                    onLayout={(e) => { 
+                    onLayout={(e) => {
                       if (verseOffsetsRef && verseOffsetsRef.current) {
-                        verseOffsetsRef.current[v.verseNumber] = e.nativeEvent.layout.y; 
+                        verseOffsetsRef.current[v.verseNumber] = e.nativeEvent.layout.y;
                       }
                     }}
                     style={[
@@ -1586,8 +1586,8 @@ export default function BibleScreen() {
                     quoteCardTheme === 'burgundy'
                       ? '#6A1324'
                       : quoteCardTheme === 'gold'
-                      ? '#9E7714'
-                      : '#161014',
+                        ? '#9E7714'
+                        : '#161014',
                 },
               ]}
             >
