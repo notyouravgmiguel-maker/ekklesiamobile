@@ -53,6 +53,7 @@ export interface ChurchEvent {
   dateStr: string; // e.g. "Friday, 13 November"
   timeStr: string; // e.g. "7:00 PM"
   location: string;
+  eventDate?: string;
   imageUrl: string;
   description: string;
   rsvpStatus: 'going' | 'maybe' | 'none';

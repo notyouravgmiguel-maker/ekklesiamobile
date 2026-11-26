@@ -156,7 +156,11 @@ export async function fetchSermonById(id: string): Promise<Sermon> {
 // 2. Events
 // ==============================================================================
 export async function fetchEvents(): Promise<ChurchEvent[]> {
-  return apiFetch<ChurchEvent[]>('/events.php');
+  const list = await apiFetch<ChurchEvent[]>('/events.php');
+  return list.map((ev) => ({
+    ...ev,
+    imageUrl: resolveMediaUrl(ev.imageUrl) || ev.imageUrl,
+  }));
 }
 
 // ==============================================================================

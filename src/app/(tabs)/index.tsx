@@ -57,6 +57,10 @@ export default function HomeScreen() {
 
   const latestSermon = sermons.length > 0 ? sermons[0] : null;
   const upcomingEvents = events.length > 0 ? events.slice(0, 2) : mockEvents.slice(0, 2);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const nextEvent =
+    events.find((e) => !e.eventDate || e.eventDate >= todayIso) ||
+    (events.length > 0 ? events[0] : null);
   const unread = unreadCount();
 
   const triggerHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
@@ -165,11 +169,27 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Hero Card: Sunday Celebration Service */}
+        {/* Hero Card: Next Upcoming Event / Service */}
         <View style={styles.heroCard}>
           <View style={styles.heroContent}>
-            <Text style={styles.heroTitle}>{activeService.title}</Text>
-            <Text style={styles.heroSubtitle}>{activeService.time}</Text>
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => {
+                if (nextEvent?.id) {
+                  triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+                  router.push(`/events/${nextEvent.id}`);
+                }
+              }}
+            >
+              <Text style={styles.heroTitle} numberOfLines={2}>
+                {nextEvent ? nextEvent.title : activeService.title}
+              </Text>
+              <Text style={styles.heroSubtitle} numberOfLines={2}>
+                {nextEvent
+                  ? `${nextEvent.dateStr} • ${nextEvent.timeStr} • ${nextEvent.location}`
+                  : activeService.time}
+              </Text>
+            </TouchableOpacity>
 
             <TouchableOpacity
               style={[
@@ -191,7 +211,9 @@ export default function HomeScreen() {
 
           <Image
             source={{
-              uri: 'https://images.unsplash.com/photo-1519791883288-dc8bd696e667?w=600&auto=format&fit=crop&q=80',
+              uri:
+                nextEvent?.imageUrl ||
+                'https://images.unsplash.com/photo-1519791883288-dc8bd696e667?w=600&auto=format&fit=crop&q=80',
             }}
             style={styles.heroImage}
             resizeMode="cover"
