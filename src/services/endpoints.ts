@@ -2,12 +2,12 @@
 // Live API service with strongly typed contracts and fallback safety
 
 import Constants from 'expo-constants';
-import { 
-  Sermon, 
-  ChurchEvent, 
-  BulletinItem, 
-  AppNotification, 
-  PrayerRequest, 
+import {
+  Sermon,
+  ChurchEvent,
+  BulletinItem,
+  AppNotification,
+  PrayerRequest,
   UserProfile,
   DailyDevotion,
   ChurchSettings
@@ -48,7 +48,7 @@ export const API_BASE_URL = resolveApiBaseUrl();
 export function resolveMediaUrl(url?: string | number | null): string {
   if (!url) return '';
   if (typeof url !== 'string') return '';
-  
+
   const trimmed = url.trim();
   if (!trimmed) return '';
 
@@ -62,7 +62,7 @@ export function resolveMediaUrl(url?: string | number | null): string {
 
   // If URL contains localhost or 127.0.0.1
   if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i.test(trimmed)) {
-    const isLocalWeb = typeof window !== 'undefined' && 
+    const isLocalWeb = typeof window !== 'undefined' &&
       (window.location?.hostname === 'localhost' || window.location?.hostname === '127.0.0.1');
     if (!isLocalWeb) {
       return trimmed.replace(/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?/i, currentOrigin);
@@ -240,7 +240,7 @@ export async function fetchMemberProfile(id: string): Promise<UserProfile> {
 // 7. Server-Side OpenRouter AI Proxy
 // ==============================================================================
 export async function askAI(
-  prompt: string, 
+  prompt: string,
   options?: { system?: string; model?: string }
 ): Promise<string> {
   const result = await apiFetch<{ response: string; model: string }>('/ai.php', {
