@@ -163,6 +163,18 @@ export async function fetchEvents(): Promise<ChurchEvent[]> {
   }));
 }
 
+export async function rsvpEvent(payload: {
+  eventId: string;
+  status: 'going' | 'maybe' | 'none';
+  memberId?: string;
+  memberName?: string;
+}): Promise<{ success: boolean; eventId: string; rsvpStatus: 'going' | 'maybe' | 'none'; attendeeCount?: number; message: string }> {
+  return apiFetch('/events.php', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 // ==============================================================================
 // 3. Announcements & Notifications
 // ==============================================================================

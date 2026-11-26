@@ -7,9 +7,12 @@ import {
   TouchableOpacity,
   Image,
   Share,
+  Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as NativeCalendar from 'expo-calendar';
 import {
   ArrowLeft,
   Calendar,
@@ -22,19 +25,43 @@ import {
 } from 'lucide-react-native';
 import { useAppTheme } from '../../theme/ThemeContext';
 import { useEventsStore } from '../../store/useEventsStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import { mockEvents } from '../../mock/events';
 import { BrandFooter } from '../../components/common/BrandFooter';
+
+function parseEventDateTime(eventDate?: string, timeStr?: string): Date {
+  const base = eventDate ? new Date(`${eventDate}T09:00:00`) : new Date(Date.now() + 86400000);
+  const start = isNaN(base.getTime()) ? new Date(Date.now() + 86400000) : base;
+  const match = (timeStr || '').match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if (match) {
+    let hours = parseInt(match[1], 10);
+    const mins = match[2] ? parseInt(match[2], 10) : 0;
+    const ampm = (match[3] || '').toUpperCase();
+    if (ampm === 'PM' && hours < 12) hours += 12;
+    if (ampm === 'AM' && hours === 12) hours = 0;
+    start.setHours(hours, mins, 0, 0);
+  }
+  return start;
+}
 
 export default function EventDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams();
   const { colors } = useAppTheme();
+  const { user } = useAuthStore();
   const { events, toggleRsvp, toggleReminder } = useEventsStore();
 
-  const [calToast, setCalToast] = useState(false);
+  const [bannerMsg, setBannerMsg] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [isRsvpLoading, setIsRsvpLoading] = useState(false);
 
   const event = events.find((e) => e.id === id) || mockEvents[0];
   const isGoing = event.rsvpStatus === 'going';
+  const isReminderSet = !!event.reminderSet;
+
+  const showBanner = (text: string, isError = false) => {
+    setBannerMsg({ text, isError });
+    setTimeout(() => setBannerMsg(null), 4000);
+  };
 
   const handleShare = async () => {
     try {
@@ -45,9 +72,109 @@ export default function EventDetailScreen() {
     } catch {}
   };
 
-  const handleAddToCalendar = () => {
-    setCalToast(true);
-    setTimeout(() => setCalToast(false), 2500);
+  const handleRsvp = async () => {
+    if (isRsvpLoading) return;
+    setIsRsvpLoading(true);
+    try {
+      const result = await toggleRsvp(event.id, isGoing ? 'none' : 'going', {
+        id: user?.id,
+        name: user?.fullName,
+      });
+      showBanner(`✓ ${result.message}`);
+    } finally {
+      setIsRsvpLoading(false);
+    }
+  };
+
+  const handleReminder = async () => {
+    const res = await toggleReminder(event.id);
+    showBanner(res.scheduled ? `🔔 ${res.message}` : res.message);
+  };
+
+  const handleAddToCalendar = async () => {
+    const startDate = parseEventDateTime(event.eventDate, event.timeStr);
+    const endDate = new Date(startDate.getTime() + 2 * 60 * 60 * 1000);
+
+    if (Platform.OS === 'web') {
+      const toIcsDate = (d: Date) =>
+        d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Ekklesia Church//Events//EN',
+        'BEGIN:VEVENT',
+        `UID:${event.id}@ekklesia.church`,
+        `DTSTAMP:${toIcsDate(new Date())}`,
+        `DTSTART:${toIcsDate(startDate)}`,
+        `DTEND:${toIcsDate(endDate)}`,
+        `SUMMARY:${event.title}`,
+        `LOCATION:${event.location}`,
+        `DESCRIPTION:${(event.description || '').replace(/\r?\n/g, ' ')}`,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT60M',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:Reminder: ${event.title}`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR',
+      ].join('\r\n');
+
+      try {
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${event.title.replace(/[^a-z0-9]/gi, '_')}.ics`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showBanner('✓ Calendar invite (.ics) downloaded!');
+      } catch {
+        showBanner('Could not download calendar file.', true);
+      }
+      return;
+    }
+
+    try {
+      const { status } = await NativeCalendar.requestCalendarPermissionsAsync();
+      if (status !== 'granted') {
+        showBanner('Calendar permission is required to save to your phone calendar.', true);
+        return;
+      }
+
+      let targetCalendarId: string | null = null;
+      if (Platform.OS === 'ios') {
+        const defaultCal = await NativeCalendar.getDefaultCalendarAsync();
+        targetCalendarId = defaultCal?.id || null;
+      }
+      if (!targetCalendarId) {
+        const calendars = await NativeCalendar.getCalendarsAsync(NativeCalendar.EntityTypes.EVENT);
+        const writable =
+          calendars.find((c) => c.allowsModifications && c.isPrimary) ||
+          calendars.find((c) => c.allowsModifications);
+        targetCalendarId = writable?.id || null;
+      }
+
+      if (!targetCalendarId) {
+        showBanner('No writable calendar found on this device.', true);
+        return;
+      }
+
+      await NativeCalendar.createEventAsync(targetCalendarId, {
+        title: event.title,
+        startDate,
+        endDate,
+        location: event.location,
+        notes: event.description || '',
+        alarms: [{ relativeOffset: -60 }],
+      });
+
+      showBanner("✓ Added to your phone's Calendar with a 1-hour reminder!");
+    } catch (err: any) {
+      console.warn('Native calendar error:', err);
+      showBanner('Could not add event to phone calendar.', true);
+    }
   };
 
   return (
@@ -70,10 +197,10 @@ export default function EventDetailScreen() {
         </TouchableOpacity>
       </View>
 
-      {calToast && (
-        <View style={[styles.toastBanner, { backgroundColor: '#E8F5E9' }]}>
-          <Text style={{ color: '#2E7D32', fontSize: 12, fontWeight: '700' }}>
-            ✓ Event synced with your mobile calendar and alert set!
+      {bannerMsg && (
+        <View style={[styles.toastBanner, { backgroundColor: bannerMsg.isError ? '#FFEBEE' : '#E8F5E9' }]}>
+          <Text style={{ color: bannerMsg.isError ? '#C62828' : '#2E7D32', fontSize: 12, fontWeight: '700', textAlign: 'center' }}>
+            {bannerMsg.text}
           </Text>
         </View>
       )}
@@ -124,7 +251,7 @@ export default function EventDetailScreen() {
           <Text style={[styles.descText, { color: colors.textSecondary }]}>{event.description}</Text>
         </View>
 
-        {/* RSVP Buttons */}
+        {/* RSVP, Reminder & Native Calendar Buttons */}
         <View style={styles.actionsContainer}>
           <TouchableOpacity
             style={[
@@ -134,16 +261,39 @@ export default function EventDetailScreen() {
                 borderColor: isGoing ? colors.burgundy : colors.borderSubdued,
               },
             ]}
-            onPress={() => toggleRsvp(event.id, isGoing ? 'none' : 'going')}
+            onPress={handleRsvp}
+            disabled={isRsvpLoading}
           >
-            {isGoing && <Check size={16} color="#FFFFFF" style={{ marginRight: 6 }} />}
-            <Text
-              style={[
-                styles.rsvpBtnText,
-                { color: isGoing ? '#FFFFFF' : colors.textPrimary },
-              ]}
-            >
-              {isGoing ? 'Attending ✓' : 'RSVP: I will attend'}
+            {isRsvpLoading ? (
+              <ActivityIndicator size="small" color={isGoing ? '#FFFFFF' : colors.burgundy} />
+            ) : (
+              <>
+                {isGoing && <Check size={16} color="#FFFFFF" style={{ marginRight: 6 }} />}
+                <Text
+                  style={[
+                    styles.rsvpBtnText,
+                    { color: isGoing ? '#FFFFFF' : colors.textPrimary },
+                  ]}
+                >
+                  {isGoing ? 'RSVP Confirmed ✓' : 'RSVP: I will attend'}
+                </Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.calBtn,
+              {
+                backgroundColor: isReminderSet ? colors.goldLight : colors.card,
+                borderColor: isReminderSet ? colors.goldDark : colors.borderSubdued,
+              },
+            ]}
+            onPress={handleReminder}
+          >
+            <Bell size={18} color={isReminderSet ? colors.goldDark : colors.textSecondary} />
+            <Text style={[styles.calBtnText, { color: isReminderSet ? colors.goldDark : colors.textPrimary }]}>
+              {isReminderSet ? 'Reminder Set ✓ (1 hr before)' : 'Set Event Reminder'}
             </Text>
           </TouchableOpacity>
 
@@ -152,7 +302,7 @@ export default function EventDetailScreen() {
             onPress={handleAddToCalendar}
           >
             <CalendarPlus size={18} color={colors.goldDark} />
-            <Text style={[styles.calBtnText, { color: colors.textPrimary }]}>Add to Calendar</Text>
+            <Text style={[styles.calBtnText, { color: colors.textPrimary }]}>Add to Phone Calendar</Text>
           </TouchableOpacity>
         </View>
 
