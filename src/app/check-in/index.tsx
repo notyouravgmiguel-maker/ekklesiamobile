@@ -284,26 +284,6 @@ export default function CheckInScreen() {
                     </Text>
                   </View>
                 </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[
-                    styles.secondaryActionBtn,
-                    { borderColor: colors.borderSubdued, backgroundColor: colors.cardSecondary },
-                  ]}
-                  onPress={handleSimulateQrScan}
-                  disabled={isProcessing}
-                >
-                  {isProcessing ? (
-                    <ActivityIndicator color={colors.burgundy} size="small" />
-                  ) : (
-                    <View style={styles.btnRow}>
-                      <RefreshCw size={15} color={colors.burgundy} />
-                      <Text style={[styles.secondaryActionBtnText, { color: colors.burgundy }]}>
-                        {isCheckedInToday ? 'Re-verify with Demo Code' : 'Simulate Scan (Demo Mode)'}
-                      </Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
               </>
             )}
           </View>

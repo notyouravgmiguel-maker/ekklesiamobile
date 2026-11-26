@@ -207,16 +207,6 @@ export default function OtpScreen() {
                 <Text style={[styles.errorText, { color: colors.error }]}>{errorMessage}</Text>
               ) : null}
 
-              {/* Auto-fill test code button */}
-              <TouchableOpacity
-                style={[styles.testFillBtn, { backgroundColor: colors.goldLight }]}
-                onPress={handleAutoFill}
-              >
-                <Text style={[styles.testFillText, { color: colors.goldDark }]}>
-                  ⚡ Auto-fill Demo Code (123456)
-                </Text>
-              </TouchableOpacity>
-
               {/* Verify Button */}
               <TouchableOpacity
                 style={[

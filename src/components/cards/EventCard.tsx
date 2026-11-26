@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Calendar, ChevronRight } from 'lucide-react-native';
 import { ChurchEvent } from '../../types';
@@ -25,9 +25,13 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
       onPress={() => router.push(`/events/${event.id}`)}
       activeOpacity={0.85}
     >
-      <View style={[styles.iconWrapper, { backgroundColor: colors.burgundyLight }]}>
-        <Calendar size={18} color={colors.burgundy} />
-      </View>
+      {event.imageUrl ? (
+        <Image source={{ uri: event.imageUrl }} style={styles.thumbImage} resizeMode="cover" />
+      ) : (
+        <View style={[styles.iconWrapper, { backgroundColor: colors.burgundyLight }]}>
+          <Calendar size={18} color={colors.burgundy} />
+        </View>
+      )}
 
       <View style={styles.textContainer}>
         <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -59,11 +63,16 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   iconWrapper: {
-    width: 36,
-    height: 36,
+    width: 42,
+    height: 42,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  thumbImage: {
+    width: 42,
+    height: 42,
+    borderRadius: 10,
   },
   textContainer: {
     flex: 1,

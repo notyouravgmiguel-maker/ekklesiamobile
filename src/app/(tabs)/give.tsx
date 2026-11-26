@@ -186,13 +186,6 @@ export default function GiveScreen() {
               <ChevronRight size={16} color={colors.textTertiary} />
             </View>
           </TouchableOpacity>
-
-          <View style={styles.demoNoticeRow}>
-            <Info size={15} color={colors.textTertiary} />
-            <Text style={[styles.demoNoticeText, { color: colors.textTertiary }]}>
-              Demo payment only
-            </Text>
-          </View>
         </View>
 
         {/* Continue Button */}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   useWindowDimensions,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import {
@@ -51,16 +51,24 @@ export default function HomeScreen() {
 
   useEffect(() => {
     fetchSermons();
-    fetchEvents();
+    fetchEvents(true);
     fetchSettings();
   }, []);
 
+  useFocusEffect(
+    useCallback(() => {
+      fetchEvents(true);
+    }, [fetchEvents])
+  );
+
   const latestSermon = sermons.length > 0 ? sermons[0] : null;
   const upcomingEvents = events.length > 0 ? events.slice(0, 2) : mockEvents.slice(0, 2);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const nowDate = new Date();
+  const todayIso = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
   const nextEvent =
     events.find((e) => !e.eventDate || e.eventDate >= todayIso) ||
     (events.length > 0 ? events[0] : null);
+  const isNextEventToday = !nextEvent?.eventDate || nextEvent.eventDate === todayIso;
   const unread = unreadCount();
 
   const triggerHaptic = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
@@ -191,22 +199,44 @@ export default function HomeScreen() {
               </Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={[
-                styles.checkInButton,
-                isCheckedInToday && { backgroundColor: '#4CAF50' },
-              ]}
-              onPress={() => {
-                triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-                router.push('/check-in');
-              }}
-              activeOpacity={0.85}
-            >
-              <QrCode size={16} color="#3E2723" strokeWidth={2.4} />
-              <Text style={styles.checkInButtonText}>
-                {isCheckedInToday ? 'Checked in ✓' : 'Check in'}
-              </Text>
-            </TouchableOpacity>
+            {isNextEventToday ? (
+              <TouchableOpacity
+                style={[
+                  styles.checkInButton,
+                  isCheckedInToday && { backgroundColor: '#4CAF50' },
+                ]}
+                onPress={() => {
+                  triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+                  router.push('/check-in');
+                }}
+                activeOpacity={0.85}
+              >
+                <QrCode size={16} color="#3E2723" strokeWidth={2.4} />
+                <Text style={styles.checkInButtonText}>
+                  {isCheckedInToday ? 'Checked in ✓' : 'Check in'}
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={[
+                  styles.checkInButton,
+                  nextEvent?.rsvpStatus === 'going' && { backgroundColor: '#4CAF50' },
+                ]}
+                onPress={() => {
+                  triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+                  if (nextEvent?.id) {
+                    router.push(`/events/${nextEvent.id}`);
+                  } else {
+                    router.push('/(tabs)/events');
+                  }
+                }}
+                activeOpacity={0.85}
+              >
+                <Text style={styles.checkInButtonText}>
+                  {nextEvent?.rsvpStatus === 'going' ? 'Registered ✓' : 'Register'}
+                </Text>
+              </TouchableOpacity>
+            )}
           </View>
 
           <Image

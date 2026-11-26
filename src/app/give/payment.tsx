@@ -92,17 +92,6 @@ export default function PaymentScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* CRITICAL DEMONSTRATION BANNER (Strict prompt requirement #4) */}
-        <View style={[styles.demoBanner, { backgroundColor: '#FFF8E1', borderColor: '#FFE082' }]}>
-          <ShieldAlert size={20} color="#F57F17" />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.demoBannerTitle}>DEMONSTRATION PAYMENT ENVIRONMENT</Text>
-            <Text style={styles.demoBannerSub}>
-              This is a simulated checkout flow for frontend review. No actual funds will be debited from any account.
-            </Text>
-          </View>
-        </View>
-
         {/* Order Summary Card */}
         <View style={[styles.orderCard, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}>
           <Text style={[styles.orderFund, { color: colors.burgundy }]}>{selectedFund}</Text>
@@ -216,29 +205,6 @@ export default function PaymentScreen() {
           </View>
         )}
 
-        {/* Test Simulator Toggle: Success vs Decline */}
-        <View style={styles.outcomeSelectorRow}>
-          <Text style={[styles.outcomeLabel, { color: colors.textTertiary }]}>Simulate outcome:</Text>
-          <TouchableOpacity
-            style={[
-              styles.outcomeBtn,
-              simulateOutcome === 'success' && { backgroundColor: '#E8F5E9', borderColor: '#4CAF50' },
-            ]}
-            onPress={() => setSimulateOutcome('success')}
-          >
-            <Text style={{ fontSize: 11, fontWeight: '700', color: '#2E7D32' }}>Success</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.outcomeBtn,
-              simulateOutcome === 'failure' && { backgroundColor: '#FFEBEE', borderColor: '#EF5350' },
-            ]}
-            onPress={() => setSimulateOutcome('failure')}
-          >
-            <Text style={{ fontSize: 11, fontWeight: '700', color: '#C62828' }}>Decline (Retry)</Text>
-          </TouchableOpacity>
-        </View>
-
         {errorMessage ? (
           <View style={[styles.errorBanner, { backgroundColor: '#FFEBEE', borderColor: '#EF5350' }]}>
             <Text style={{ color: '#C62828', fontSize: 12, fontWeight: '600' }}>{errorMessage}</Text>
@@ -256,7 +222,7 @@ export default function PaymentScreen() {
             <ActivityIndicator color="#FFFFFF" size="small" />
           ) : (
             <Text style={styles.payBtnText}>
-              Authorize Demo Payment of ₦{amount.toLocaleString('en-US')}
+              Authorize Payment of ₦{amount.toLocaleString('en-US')}
             </Text>
           )}
         </TouchableOpacity>

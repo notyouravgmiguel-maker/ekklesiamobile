@@ -117,39 +117,6 @@ export default function LoginScreen() {
 
           {/* Three Paths Segment */}
           <View style={styles.pathsSection}>
-            {/* Quick 1-Tap Test Accounts */}
-            <View style={[styles.quickAccountsCard, { backgroundColor: colors.card, borderColor: colors.borderSubdued }]}>
-              <Text style={[styles.quickAccountsTitle, { color: colors.accent }]}>
-                ⚡ FAST 1-TAP DEMO SIGN IN
-              </Text>
-              <View style={styles.quickAccountsRow}>
-                <TouchableOpacity
-                  style={[styles.quickAccountChip, { backgroundColor: colors.burgundyLight, borderColor: colors.burgundy }]}
-                  onPress={() => handleQuickDemoLogin('grace')}
-                >
-                  <Text style={[styles.quickAccountText, { color: colors.burgundy }]}>Grace (Member)</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.quickAccountChip, { backgroundColor: colors.surface, borderColor: colors.borderSubdued }]}
-                  onPress={() => handleQuickDemoLogin('pastor')}
-                >
-                  <Text style={[styles.quickAccountText, { color: colors.textPrimary }]}>Pastor Tunde</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.quickAccountChip, { backgroundColor: colors.surface, borderColor: colors.borderSubdued }]}
-                  onPress={() => handleQuickDemoLogin('visitor')}
-                >
-                  <Text style={[styles.quickAccountText, { color: colors.textPrimary }]}>Guest Pass</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            <Text style={[styles.pathsHeader, { color: colors.textTertiary, marginTop: 12 }]}>
-              OR ENTER YOUR CREDENTIALS
-            </Text>
-
             {/* Path 1: Already a member (active container) */}
             <View style={[styles.activePathCard, { backgroundColor: colors.card, borderColor: colors.burgundy }]}>
               <View style={styles.pathHeaderRow}>
